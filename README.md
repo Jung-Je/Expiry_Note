@@ -10,7 +10,7 @@
 
 웹 브라우저만 있으면 PC와 휴대폰 어디서든 일정을 확인하고 관리할 수 있습니다.
 
-서비스 주소: https://manggom.웹.한국
+> 현재 운영 서버는 내려가 있어 서비스 주소로 접속할 수 없습니다. 배포 방법은 [`docs/deployment.md`](docs/deployment.md)를 참고해 주세요.
 
 ## 개발 배경
 
@@ -228,7 +228,7 @@ MVP 출시를 통해 다음 경험을 확보하는 것을 목표로 합니다.
 - [x] 기술 스택 최종 확정 (웹 기준 — 모바일 앱은 현재 범위에서 제외)
 - [x] 백엔드 개발 (MVP 기능 전 영역 구현 완료 — 진행 상황은 [`docs/progress.md`](docs/progress.md) 참고)
 - [x] 웹 프론트엔드 개발 (전 화면 백엔드 API 연동 완료 — 진행 상황은 [`docs/progress.md`](docs/progress.md) 참고)
-- [x] 테스트 및 배포 (AWS EC2에 웹 서비스 배포 완료 — 절차는 [`docs/deployment.md`](docs/deployment.md), 현황은 [`docs/progress.md`](docs/progress.md) 참고)
+- [x] 테스트 및 배포 (AWS EC2에 웹 서비스 배포 완료, 현재는 운영 중단 — 절차는 [`docs/deployment.md`](docs/deployment.md), 현황은 [`docs/progress.md`](docs/progress.md) 참고)
 
 ## 문서
 
