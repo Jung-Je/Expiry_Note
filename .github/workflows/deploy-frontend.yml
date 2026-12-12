@@ -5,12 +5,14 @@ name: Deploy frontend
 # scp로 EC2에 올린다. 서버(1GB RAM)에서 직접 vite build를 돌리지 않는 이유는
 # docker-compose.prod.yml 상단 주석 참고. Caddy는 파일을 그때그때 디스크에서
 # 읽으므로(file_server) 이 워크플로는 서버 쪽 컨테이너 재시작이 필요 없다.
+# 현재 운영 서버를 내려둔 상태라 자동 배포는 꺼두었다. 서버를 다시 띄운 뒤
+# Actions 탭에서 수동 실행(Run workflow)하거나, 아래 push 트리거를 되살리면 된다.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/deploy-frontend.yml"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "frontend/**"
+  #     - ".github/workflows/deploy-frontend.yml"
   workflow_dispatch:
 
 jobs:

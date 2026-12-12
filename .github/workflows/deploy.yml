@@ -6,14 +6,17 @@ name: Deploy backend
 # 기다리지 않는다 — main으로 머지되는 PR은 브랜치 보호 규칙으로 이미
 # CI 통과를 요구하고 있다는 전제(아직 설정 안 했다면 GitHub 리포 Settings
 # > Branches에서 "Require status checks to pass" 켜두는 걸 권장).
+# 현재 운영 서버를 내려둔 상태라 자동 배포는 꺼두었다. 서버를 다시 띄운 뒤
+# Actions 탭에서 수동 실행(Run workflow)하거나, 아래 push 트리거를 되살리면 된다.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - "docker-compose.prod.yml"
-      - "Caddyfile.example"
-      - ".github/workflows/deploy.yml"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "backend/**"
+  #     - "docker-compose.prod.yml"
+  #     - "Caddyfile.example"
+  #     - ".github/workflows/deploy.yml"
+  workflow_dispatch:
 
 jobs:
   deploy:
