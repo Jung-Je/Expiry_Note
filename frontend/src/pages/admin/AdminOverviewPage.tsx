@@ -17,7 +17,7 @@ const PLAN_COLORS: Record<AdminPlan, string> = {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+    <div className="rounded-2xl bg-white p-5 border border-slate-200">
       <p className="text-sm text-slate-500">{label}</p>
       <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
     </div>
@@ -45,7 +45,7 @@ function AttentionCard({
       <p className="mt-1 text-xs text-slate-400">{hint}</p>
     </>
   )
-  const className = 'block rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70'
+  const className = 'block rounded-2xl bg-white p-5 border border-slate-200'
   if (!to) {
     return <div className={className}>{content}</div>
   }
@@ -126,7 +126,7 @@ export function AdminOverviewPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">최근 6개월 가입 추이</h2>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -145,7 +145,7 @@ export function AdminOverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">플랜 분포</h2>
           <ul className="mt-4 flex flex-col gap-4">
             {planRows.map((row) => (

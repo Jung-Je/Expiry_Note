@@ -17,7 +17,7 @@ const ANSWERED_VALUES = ['true', 'false'] as const
 // 항목 목록(ItemsPage)의 필터 칩과 같은 모양.
 const chipBase = 'rounded-full px-3 py-1.5 text-sm font-medium transition'
 const chipActive = `${chipBase} bg-brand text-white`
-const chipInactive = `${chipBase} bg-white text-slate-600 shadow-sm shadow-slate-200/70 hover:text-slate-900`
+const chipInactive = `${chipBase} bg-white text-slate-600 border border-slate-200 hover:text-slate-900`
 
 function InquiryRow({ inquiry }: { inquiry: AdminInquiry }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -189,7 +189,7 @@ export function AdminInquiriesPage() {
         </select>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-white shadow-sm shadow-slate-200/70">
+      <div className="mt-4 rounded-2xl bg-white border border-slate-200">
         {isLoading && <p className="px-4 py-6 text-center text-sm text-slate-500">불러오는 중...</p>}
         {isError && (
           <p className="px-4 py-6 text-center text-sm text-red-600">

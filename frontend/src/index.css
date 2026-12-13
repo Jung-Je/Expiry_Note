@@ -1,14 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 @import "tailwindcss";
 
+/* 만료노트 디자인 토큰 — 방향: 가계부·영수증·탁상 달력. 꼼꼼하고 차분하며 약간 따뜻하게.
+ * 화면 바탕은 아주 살짝 따뜻한 회색이고, 색은 내용(금액·임박·차트)에만 쓴다.
+ * slate 스케일 자체를 따뜻한 회색으로 바꿔 두어서, 화면마다 쓰는 text-slate-* /
+ * bg-slate-* 클래스가 모두 같은 램프를 따른다. */
 @theme {
   --font-sans:
-    'Noto Sans KR', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    'Noto Sans KR', sans-serif;
 
-  /* 피그마 디자인 토큰 (전체 UI 예시 파일에서 추출) */
-  --color-sidebar: #22243b;
-  --color-sidebar-active: #343755;
-  --color-brand: #635bff;
-  --color-brand-hover: #7b74ff;
-  --color-brand-light: #eeedff;
+  --color-slate-50: #f8f7f4;
+  --color-slate-100: #efede8;
+  --color-slate-200: #e3e0d9;
+  --color-slate-300: #cbc7be;
+  --color-slate-400: #a29d93;
+  --color-slate-500: #736e65;
+  --color-slate-600: #5a554d;
+  --color-slate-700: #45413b;
+  --color-slate-800: #2e2b27;
+  --color-slate-900: #1f1d1a;
+  --color-slate-950: #151412;
+
+  /* 사이드바: 따뜻한 먹색 */
+  --color-sidebar: #1b1a17;
+  --color-sidebar-active: #2b2925;
+
+  /* 강조색: 장부 잉크 같은 짙은 파랑. 주요 버튼, 선택, 핵심 숫자 하나에만 쓴다. */
+  --color-brand: #2f4fa3;
+  --color-brand-hover: #263f85;
+  --color-brand-light: #e8ecf6;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color: var(--color-slate-900);
+    background-color: var(--color-slate-50);
+  }
+
+  body {
+    /* 금액·날짜·D-day가 줄마다 같은 폭으로 정렬되도록 숫자는 항상 고정폭으로 쓴다. */
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* 영수증 아래쪽 톱니 가장자리. 그림자는 바깥 요소의 drop-shadow로 준다
+ * (mask가 box-shadow와 border를 같이 잘라내기 때문). */
+.receipt-edge {
+  --tooth: 7px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%;
 }

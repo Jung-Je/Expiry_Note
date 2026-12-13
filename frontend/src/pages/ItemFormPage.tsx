@@ -142,7 +142,7 @@ export function ItemFormPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <form
-          className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm shadow-slate-200/70"
+          className="flex flex-col gap-5 rounded-2xl bg-white p-6 border border-slate-200"
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >

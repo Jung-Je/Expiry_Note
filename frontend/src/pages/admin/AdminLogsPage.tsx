@@ -44,7 +44,7 @@ export function AdminLogsPage() {
         ))}
       </select>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm shadow-slate-200/70">
+      <div className="mt-4 overflow-x-auto rounded-2xl bg-white border border-slate-200">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

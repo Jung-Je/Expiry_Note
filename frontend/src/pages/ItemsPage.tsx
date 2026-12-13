@@ -12,7 +12,7 @@ const STATUS_FILTERS: ItemStatus[] = ['urgent', 'upcoming', 'normal', 'expired']
 
 const chipBase = 'rounded-full px-3 py-1.5 text-sm font-medium transition'
 const chipActive = `${chipBase} bg-brand text-white`
-const chipInactive = `${chipBase} bg-white text-slate-600 shadow-sm shadow-slate-200/70 hover:text-slate-900`
+const chipInactive = `${chipBase} bg-white text-slate-600 border border-slate-200 hover:text-slate-900`
 
 function monthLabel(month: string, currentMonth: string): string {
   if (month === currentMonth) return '이번 달'
@@ -127,7 +127,7 @@ export function ItemsPage() {
         </button>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <div className="mt-4 rounded-2xl bg-white p-5 border border-slate-200">
         {isLoading ? (
           <p className="text-sm text-slate-500">불러오는 중...</p>
         ) : isError ? (

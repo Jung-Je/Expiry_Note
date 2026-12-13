@@ -55,7 +55,7 @@ export function AdminNoticesPage() {
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <section className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">새 공지</h2>
 
           <div className="mt-4 flex flex-col gap-4">
@@ -125,7 +125,7 @@ export function AdminNoticesPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <section className="rounded-2xl bg-white p-5 border border-slate-200">
           <div className="flex items-baseline justify-between">
             <h2 className="text-base font-semibold text-slate-900">보낸 공지</h2>
             <span className="text-xs text-slate-400">최근 20건</span>

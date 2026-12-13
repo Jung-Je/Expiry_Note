@@ -704,7 +704,7 @@ export function SettingsPage() {
 
       {/* 좁은 화면에서는 탭 메뉴를 위쪽 가로 줄로 올리고, 넓은 화면에서만 왼쪽 세로 메뉴로 둔다. */}
       <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:gap-6">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm shadow-slate-200/70 lg:w-48 lg:flex-col">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl bg-white p-2 border border-slate-200 lg:w-48 lg:flex-col">
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -721,7 +721,7 @@ export function SettingsPage() {
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 rounded-2xl bg-white p-4 shadow-sm shadow-slate-200/70 sm:p-6">
+        <div className="min-w-0 flex-1 rounded-2xl bg-white p-4 border border-slate-200 sm:p-6">
           {activeTab === 'profile' && <ProfileTab />}
           {activeTab === 'inquiry' && <InquiryTab />}
           {activeTab === 'pricing' && <PricingTab />}

@@ -51,7 +51,7 @@ export function SignupPage() {
     <AuthLayout>
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">처음 오셨나요?</h1>
+          <h1 className="text-2xl font-bold text-slate-900">회원가입</h1>
           <p className="mt-1 text-sm text-slate-500">간단한 정보만 입력하면 바로 시작할 수 있어요.</p>
         </div>
 

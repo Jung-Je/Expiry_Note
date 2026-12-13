@@ -13,7 +13,7 @@ import { formatAmount } from '../../features/items/format'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+    <section className="rounded-2xl bg-white p-5 border border-slate-200">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold text-slate-900">{title}</h2>
         {hint && <span className="text-xs text-slate-400">{hint}</span>}

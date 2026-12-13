@@ -295,7 +295,7 @@ export function SchedulePage() {
             className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
               categoryFilter === filter.value
                 ? 'bg-brand text-white'
-                : 'bg-white text-slate-600 shadow-sm shadow-slate-200/70 hover:bg-slate-50'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
           >
             {filter.label} {filter.count}
@@ -304,7 +304,7 @@ export function SchedulePage() {
       </div>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <div className="flex items-center justify-center gap-4">
             <button
               type="button"
@@ -380,7 +380,7 @@ export function SchedulePage() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-sm font-semibold text-slate-900">이번 달 일정</h2>
           <ul className="mt-4 flex flex-col gap-2">
             {monthItems.length === 0 && (

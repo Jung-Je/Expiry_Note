@@ -33,7 +33,7 @@ export function AdminPaymentsPage() {
         총 {data?.count ?? 0}건 · 성공 결제 합계 {formatAmount(overview?.revenue.total ?? 0)}
       </p>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm shadow-slate-200/70">
+      <div className="mt-4 overflow-x-auto rounded-2xl bg-white border border-slate-200">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

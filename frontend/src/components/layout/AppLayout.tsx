@@ -44,6 +44,16 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/logs', label: '작업 기록', icon: HistoryIcon },
 ]
 
+// 메뉴 한 줄: 36px 높이, 아이콘 열과 라벨 열이 모든 줄에서 같은 자리에 온다.
+// 선택된 줄은 한 단계 밝은 면과 위쪽 1px 하이라이트로만 구분한다.
+function navRowClass(isActive: boolean): string {
+  return `flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors ${
+    isActive
+      ? 'bg-sidebar-active font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+      : 'text-slate-400 hover:bg-sidebar-active/60 hover:text-slate-200'
+  }`
+}
+
 const PLAN_LABELS: Record<Subscription['plan'], string> = {
   free: '무료 플랜',
   basic: '베이직',
@@ -78,25 +88,25 @@ export function AppLayout() {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto bg-sidebar p-4 text-slate-200 transition-transform lg:static lg:w-60 lg:translate-x-0 lg:overflow-visible ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto bg-sidebar p-4 text-slate-200 transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:translate-x-0 ${
           isMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-start justify-between px-3 pb-6 pt-2">
-          <div>
-            <p className="text-lg font-bold text-white">만료노트</p>
-            <p className="text-[11px] tracking-wide text-slate-500">BEFORE PAY</p>
+        <div className="flex items-center justify-between px-3 pb-6 pt-2">
+          <div className="flex items-baseline gap-2">
+            <p className="text-base font-semibold text-white">만료노트</p>
+            <p className="text-xs text-slate-500">Before Pay</p>
           </div>
           <button
             type="button"
             onClick={closeMenu}
-            className="-mr-1 rounded-lg p-1 text-slate-400 hover:text-white lg:hidden"
+            className="-mr-1 rounded-lg p-1 text-slate-400 transition-colors hover:text-white lg:hidden"
             aria-label="메뉴 닫기"
           >
             <CloseIcon />
           </button>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-0.5">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -104,18 +114,14 @@ export function AppLayout() {
               end={item.end}
               onClick={closeMenu}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-sidebar-active text-white'
-                    : 'text-slate-400 hover:bg-sidebar-active/50 hover:text-slate-200'
-                }`
+                navRowClass(isActive)
               }
             >
               <item.icon className="shrink-0" />
               {item.label}
               {item.to === '/notifications' && unreadCount > 0 && (
                 <span
-                  className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white"
+                  className="ml-auto text-xs font-medium text-slate-200"
                   aria-label={`읽지 않은 알림 ${unreadCount}개`}
                 >
                   {unreadCount > 99 ? '99+' : unreadCount}
@@ -126,8 +132,8 @@ export function AppLayout() {
         </nav>
 
         {user?.is_staff && (
-          <nav className="mt-4 flex flex-col gap-1 border-t border-white/10 pt-4">
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500">관리자</p>
+          <nav className="mt-6 flex flex-col gap-0.5">
+            <p className="px-3 pb-2 text-xs text-slate-500">관리자</p>
             {ADMIN_NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -135,18 +141,14 @@ export function AppLayout() {
                 end={item.to === '/admin'}
                 onClick={closeMenu}
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-sidebar-active text-white'
-                      : 'text-slate-400 hover:bg-sidebar-active/50 hover:text-slate-200'
-                  }`
+                  navRowClass(isActive)
                 }
               >
                 <item.icon className="shrink-0" />
                 {item.label}
                 {item.to === '/admin/inquiries' && unansweredCount > 0 && (
                   <span
-                    className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white"
+                    className="ml-auto text-xs font-medium text-slate-200"
                     aria-label={`미답변 문의 ${unansweredCount}건`}
                   >
                     {unansweredCount > 99 ? '99+' : unansweredCount}
@@ -157,43 +159,43 @@ export function AppLayout() {
           </nav>
         )}
 
-        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4 text-sm">
+        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 px-3 pt-4 text-sm">
           <span className="font-medium text-white">{user?.name}님</span>
-          <span className="text-xs text-slate-500">{planUsageLabel(subscription)}</span>
+          <span className="text-xs text-slate-400">{planUsageLabel(subscription)}</span>
           <button
             type="button"
             onClick={() => setIsConfirmingLogout(true)}
-            className="mt-2 text-left text-xs text-slate-500 transition hover:text-slate-300"
+            className="mt-2 self-start text-xs text-slate-400 transition-colors hover:text-white"
           >
             로그아웃
           </button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col bg-slate-50">
-        <header className="sticky top-0 z-20 flex items-center gap-3 bg-sidebar px-4 py-3 text-white lg:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 bg-sidebar px-4 text-white lg:hidden">
           <button
             type="button"
             onClick={() => setIsMenuOpen(true)}
-            className="-ml-1 rounded-lg p-1 text-slate-300 hover:text-white"
+            className="-ml-1 rounded-lg p-1 text-slate-300 transition-colors hover:text-white"
             aria-label="메뉴 열기"
           >
             <MenuIcon width={22} height={22} />
           </button>
-          <p className="text-base font-bold">만료노트</p>
+          <p className="text-base font-semibold">만료노트</p>
           <NavLink
             to="/notifications"
-            className="relative ml-auto rounded-lg p-1 text-slate-300 hover:text-white"
+            className="relative ml-auto rounded-lg p-1 text-slate-300 transition-colors hover:text-white"
             aria-label={unreadCount > 0 ? `알림, 읽지 않은 알림 ${unreadCount}개` : '알림'}
           >
             <BellIcon width={22} height={22} />
             {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-white">
+              <span className="absolute -right-1 -top-1 h-4.5 min-w-4.5 rounded-full bg-red-600 px-1 text-center text-[11px] font-medium leading-4.5 text-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </NavLink>
         </header>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

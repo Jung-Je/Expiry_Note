@@ -51,7 +51,7 @@ export function LoginPage() {
     <AuthLayout>
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">다시 만나서 반가워요</h1>
+          <h1 className="text-2xl font-bold text-slate-900">로그인</h1>
           <p className="mt-1 text-sm text-slate-500">계정에 로그인하고 일정을 이어서 관리하세요.</p>
         </div>
 

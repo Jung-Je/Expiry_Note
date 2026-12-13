@@ -18,7 +18,7 @@ function formatMonthLabel(month: string): string {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+    <div className="rounded-2xl bg-white p-5 border border-slate-200">
       <p className="text-sm text-slate-500">{label}</p>
       <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
     </div>
@@ -73,7 +73,7 @@ export function StatsPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">월별 고정비</h2>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -102,7 +102,7 @@ export function StatsPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">카테고리별 지출</h2>
           {categoryBreakdown.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">결제 금액이 등록된 항목이 없습니다.</p>

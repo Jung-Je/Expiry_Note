@@ -19,11 +19,20 @@ export const STATUS_LABELS: Record<ItemStatus, string> = {
   normal: '여유',
 }
 
+// 달력 칸처럼 면을 칠해야 하는 곳에서만 쓰는 옅은 배경. 목록에서는 StatusDday(점 + D-day)를 쓴다.
 export const STATUS_BADGE_STYLES: Record<ItemStatus, string> = {
-  expired: 'bg-slate-200 text-slate-600',
-  urgent: 'bg-red-100 text-red-700',
-  upcoming: 'bg-amber-100 text-amber-700',
-  normal: 'bg-emerald-100 text-emerald-700',
+  expired: 'bg-slate-100 text-slate-500',
+  urgent: 'bg-red-50 text-red-700',
+  upcoming: 'bg-amber-50 text-amber-800',
+  normal: 'bg-emerald-50 text-emerald-800',
+}
+
+// 상태 점. 색은 의미(임박 = 빨강, 예정 = 주황, 여유 = 초록)를 나를 때만 쓴다.
+export const STATUS_DOT_STYLES: Record<ItemStatus, string> = {
+  expired: 'bg-slate-300',
+  urgent: 'bg-red-600',
+  upcoming: 'bg-amber-500',
+  normal: 'bg-emerald-600',
 }
 
 export function categoryLabel(category: ItemCategory): string {
@@ -49,13 +58,13 @@ export const NOTIFY_DAYS_PRESETS: { value: number; label: string }[] = [
   { value: 0, label: '당일' },
 ]
 
-// 항목 이니셜 아바타 배경/글자색 — 카테고리별로 고정 배정한다(같은 카테고리는
-// 항상 같은 색이 되도록. 목록/대시보드가 서로 다른 색을 매길 위험을 없앤다).
+// 항목 이니셜 아바타. 카테고리마다 색을 다르게 칠하면 목록이 무지개가 되어
+// 정작 상태 색(임박/예정)이 묻힌다 — 모두 같은 중립 면을 쓰고 카테고리는 글자로 보여준다.
 export const CATEGORY_AVATAR_STYLES: Record<ItemCategory, string> = {
-  subscription: 'bg-violet-100 text-violet-700',
-  contract: 'bg-amber-100 text-amber-700',
-  warranty: 'bg-emerald-100 text-emerald-700',
-  membership: 'bg-blue-100 text-blue-700',
-  insurance: 'bg-rose-100 text-rose-700',
+  subscription: 'bg-slate-100 text-slate-600',
+  contract: 'bg-slate-100 text-slate-600',
+  warranty: 'bg-slate-100 text-slate-600',
+  membership: 'bg-slate-100 text-slate-600',
+  insurance: 'bg-slate-100 text-slate-600',
   other: 'bg-slate-100 text-slate-600',
 }

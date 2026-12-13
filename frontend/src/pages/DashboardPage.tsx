@@ -9,53 +9,74 @@ import {
   startOfWeek,
 } from 'date-fns'
 import { Link } from 'react-router-dom'
-import { AlertIcon, ClipboardIcon, WonIcon } from '../components/icons'
+import { AlertIcon, ArrowRightIcon, PlusIcon } from '../components/icons'
 import { formatAmount } from '../features/items/format'
 import { useItemsQuery, useItemStatsQuery, useMonthlyCalendarQuery } from '../features/items/hooks'
 import { ItemListRow } from '../features/items/ItemListRow'
 
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 
+/** 숫자 하나짜리 요약 카드: 라벨, 큰 숫자, 설명 한 줄. 누르면 그 숫자를 이루는 목록으로 간다. */
 function StatCard({
-  icon: Icon,
-  iconStyle,
   label,
   value,
-  badge,
+  caption,
   to,
+  tone = 'default',
 }: {
-  icon: typeof WonIcon
-  iconStyle: string
   label: string
   value: string
-  badge?: string
+  caption: string
   /** 이 숫자를 이루는 항목들을 보여주는 목록 화면 경로. */
   to: string
+  tone?: 'default' | 'alert'
 }) {
   return (
     <Link
       to={to}
-      className="group block rounded-2xl bg-white p-[18px] shadow-sm shadow-slate-200/70 transition hover:shadow-md hover:shadow-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <div className="flex items-center gap-2.5">
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}>
-          <Icon />
-        </div>
-        <p className="truncate text-sm text-slate-500">{label}</p>
-        <span
-          aria-hidden
-          className="ml-auto text-sm text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand"
-        >
-          →
-        </span>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500">{label}</p>
+        <ArrowRightIcon
+          width={16}
+          height={16}
+          className="text-slate-300 transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-slate-500"
+        />
       </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <p className="truncate text-xl font-bold text-slate-900">{value}</p>
-        {badge && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-            {badge}
+      <p
+        className={`mt-auto pt-6 text-3xl font-semibold leading-none ${tone === 'alert' ? 'text-red-700' : 'text-slate-900'}`}
+      >
+        {value}
+      </p>
+      <p className="mt-2 text-xs text-slate-500">{caption}</p>
+    </Link>
+  )
+}
+
+/** 이번 달 예정 금액은 영수증 한 장으로 보여준다 — 이 화면에서 유일하게 공들인 물건. */
+function MonthReceipt({ amount, isLoading }: { amount: number | null; isLoading: boolean }) {
+  const today = new Date()
+  return (
+    <Link
+      to={`/items?month=${format(today, 'yyyy-MM')}`}
+      className="group block h-full drop-shadow-[0_1px_1px_rgba(31,29,26,0.10)] transition-[filter] hover:drop-shadow-[0_4px_8px_rgba(31,29,26,0.10)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+    >
+      <div className="receipt-edge flex h-full flex-col bg-white px-6 pb-8 pt-6">
+        <div className="flex items-center justify-between text-sm">
+          <p className="text-slate-500">이번 달 예정 금액</p>
+          <p className="text-slate-400">{format(today, 'yyyy.MM')}</p>
+        </div>
+        <p className="mt-auto pt-6 text-4xl font-semibold leading-none tracking-tight text-brand">
+          {isLoading ? '-' : formatAmount(amount)}
+        </p>
+        <div className="mt-6 flex items-center justify-between border-t border-dashed border-slate-300 pt-3 text-xs text-slate-500">
+          <span>{format(today, 'M')}월 결제·만료 합계</span>
+          <span className="flex items-center gap-1 transition-colors group-hover:text-slate-900">
+            내역 보기
+            <ArrowRightIcon width={14} height={14} />
           </span>
-        )}
+        </div>
       </div>
     </Link>
   )
@@ -74,7 +95,7 @@ function MiniCalendar() {
   const gridDays = eachDayOfInterval({ start: gridStart, end: gridEnd })
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+    <div className="rounded-2xl border border-slate-200 bg-white p-6">
       <h2 className="text-base font-semibold text-slate-900">
         {year}년 {month}월
       </h2>
@@ -123,56 +144,56 @@ export function DashboardPage() {
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">대시보드</h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-900">대시보드</h1>
+          <p className="mt-1 text-sm text-slate-500">
             다가오는 결제와 만료 일정을 확인하세요.
           </p>
         </div>
         <Link
           to="/items/new"
-          className="shrink-0 whitespace-nowrap rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover"
+          className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-4 text-sm font-medium text-white transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.98]"
         >
-          + 새 항목 추가
+          <PlusIcon width={16} height={16} />
+          새 항목 추가
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <MonthReceipt amount={thisMonthAmount} isLoading={isStatsLoading} />
+        </div>
         <StatCard
-          icon={WonIcon}
-          iconStyle="bg-violet-100 text-violet-700"
-          label="이번 달 예정 금액"
-          value={isStatsLoading ? '-' : formatAmount(thisMonthAmount)}
-          to={`/items?month=${format(new Date(), 'yyyy-MM')}`}
-        />
-        <StatCard
-          icon={AlertIcon}
-          iconStyle="bg-red-100 text-red-600"
           label="7일 이내 만료"
           value={isStatsLoading ? '-' : `${urgentCount}건`}
+          caption="지금 확인이 필요한 항목"
           to="/items?status=urgent"
+          tone={urgentCount > 0 ? 'alert' : 'default'}
         />
         <StatCard
-          icon={ClipboardIcon}
-          iconStyle="bg-emerald-100 text-emerald-700"
           label="등록한 항목"
           value={isStatsLoading ? '-' : `${stats?.total_count ?? 0}건`}
+          caption="지금까지 등록한 전체 항목"
           to="/items"
         />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">다가오는 일정</h2>
-            <Link to="/schedule" className="text-sm font-medium text-brand hover:text-brand-hover">
-              전체 보기 →
+            <Link
+              to="/schedule"
+              className="flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
+            >
+              전체 보기
+              <ArrowRightIcon width={14} height={14} />
             </Link>
           </div>
 
           {isUrgentLoading ? (
             <p className="mt-3 text-sm text-slate-500">불러오는 중...</p>
           ) : urgentItems && urgentItems.length > 0 ? (
-            <ul className="mt-4 flex flex-col divide-y divide-slate-100">
+            <ul className="mt-3 flex flex-col divide-y divide-slate-100">
               {urgentItems.map((item) => (
                 <li key={item.id}>
                   <ItemListRow item={item} />
@@ -188,9 +209,9 @@ export function DashboardPage() {
           <MiniCalendar />
 
           {mostUrgentItem && (
-            <div className="rounded-2xl bg-amber-50 p-5">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-amber-800">
-                <AlertIcon className="h-4 w-4" />
+                <AlertIcon width={16} height={16} />
                 이번 달 확인할 항목
               </div>
               <p className="mt-2 text-sm text-amber-700">
@@ -198,7 +219,7 @@ export function DashboardPage() {
               </p>
               <Link
                 to={`/items/${mostUrgentItem.id}`}
-                className="mt-3 inline-block text-sm font-medium text-amber-800 underline"
+                className="mt-3 inline-block text-sm font-medium text-amber-800 underline underline-offset-4"
               >
                 지금 확인하기
               </Link>

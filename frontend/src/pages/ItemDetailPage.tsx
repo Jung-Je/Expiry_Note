@@ -108,7 +108,7 @@ export function ItemDetailPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">계약 정보</h2>
           <dl className="mt-4 flex flex-col gap-4 text-sm">
             <div className="flex items-center justify-between">
@@ -149,7 +149,7 @@ export function ItemDetailPage() {
           </dl>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">메모</h2>
           <p className="mt-4 whitespace-pre-wrap text-sm text-slate-700">
             {item.memo || <span className="text-slate-400">등록된 메모가 없습니다.</span>}

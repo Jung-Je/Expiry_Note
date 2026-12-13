@@ -63,12 +63,12 @@ export function InquiryDetailPage() {
       </div>
       <h1 className="mt-2 text-xl font-semibold text-slate-900">{inquiry.title}</h1>
 
-      <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <section className="mt-6 rounded-2xl bg-white p-5 border border-slate-200">
         <h2 className="text-sm font-semibold text-slate-900">문의 내용</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{inquiry.content}</p>
       </section>
 
-      <section className="mt-4 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <section className="mt-4 rounded-2xl bg-white p-5 border border-slate-200">
         <h2 className="text-sm font-semibold text-brand">답변</h2>
         {inquiry.is_answered ? (
           <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{inquiry.reply}</p>
