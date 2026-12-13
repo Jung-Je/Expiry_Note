@@ -16,7 +16,8 @@ export function StatusDday({
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${className}`}>
       <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT_STYLES[status]}`} />
-      <span className="text-slate-500">{STATUS_LABELS[status]}</span>
+      {/* 좁은 화면에선 점 색으로만 보이고, 글자는 화면 읽기 프로그램에만 남긴다 */}
+      <span className="text-slate-500 max-sm:sr-only">{STATUS_LABELS[status]}</span>
       <span
         className={`w-12 text-right font-medium ${status === 'urgent' ? 'text-red-700' : 'text-slate-900'}`}
       >

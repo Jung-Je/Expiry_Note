@@ -6,6 +6,7 @@ import { CATEGORY_OPTIONS, STATUS_LABELS } from '../features/items/constants'
 import { formatAmount } from '../features/items/format'
 import { useItemsQuery } from '../features/items/hooks'
 import { ItemListRow } from '../features/items/ItemListRow'
+import { PlusIcon } from '../components/icons'
 
 // 급한 순서대로 — 목록에서 가장 자주 찾는 건 곧 만료되는 항목이다.
 const STATUS_FILTERS: ItemStatus[] = ['urgent', 'upcoming', 'normal', 'expired']
@@ -62,13 +63,14 @@ export function ItemsPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">항목 목록</h1>
-          <p className="mt-2 text-sm text-slate-500">등록한 구독과 계약을 한눈에 확인하세요.</p>
+          <p className="mt-1 text-sm text-slate-500">등록한 구독과 계약을 한눈에 확인하세요.</p>
         </div>
         <Link
           to="/items/new"
-          className="shrink-0 whitespace-nowrap rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+          className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
         >
-          + 새 항목 추가
+          <PlusIcon width={16} height={16} />
+          새 항목 추가
         </Link>
       </div>
 

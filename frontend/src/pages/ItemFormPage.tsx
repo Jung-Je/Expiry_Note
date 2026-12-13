@@ -139,7 +139,7 @@ export function ItemFormPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">{isEdit ? '항목 수정' : '새 항목 추가'}</h1>
-      <p className="mt-2 text-sm text-slate-500">구독이나 계약 정보를 등록하고 알림을 받아보세요.</p>
+      <p className="mt-1 text-sm text-slate-500">구독이나 계약 정보를 등록하고 알림을 받아보세요.</p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <form

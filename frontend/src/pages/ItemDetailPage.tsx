@@ -63,7 +63,7 @@ export function ItemDetailPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">계약 상세</h1>
-      <p className="mt-2 text-sm text-slate-500">등록한 계약 정보와 알림 상태를 확인하세요.</p>
+      <p className="mt-1 text-sm text-slate-500">등록한 계약 정보와 알림 상태를 확인하세요.</p>
 
       <div className="mt-6 rounded-2xl bg-sidebar p-6 text-white">
         <div className="flex items-start justify-between gap-4">

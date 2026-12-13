@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../components/icons'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from '../components/icons'
 import { StatusDday } from '../features/items/StatusDday'
 import {
   addMonths,
@@ -281,7 +281,7 @@ export function SchedulePage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">일정</h1>
-      <p className="mt-2 text-sm text-slate-500">결제·만료 일정을 한눈에 확인하세요.</p>
+      <p className="mt-1 text-sm text-slate-500">결제·만료 일정을 한눈에 확인하세요.</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {categoryFilters.map((filter) => (
@@ -403,9 +403,10 @@ export function SchedulePage() {
           </ul>
           <Link
             to="/items/new"
-            className="mt-4 block rounded-lg bg-brand px-3 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+            className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
           >
-            + 항목 추가
+            <PlusIcon width={16} height={16} />
+            항목 추가
           </Link>
         </div>
       </div>

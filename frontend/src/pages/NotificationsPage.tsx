@@ -131,7 +131,7 @@ export function NotificationsPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">알림</h1>
-          <p className="mt-2 text-sm text-slate-500">알림을 누르면 내용을 확인할 수 있고, 확인한 알림은 읽음으로 바뀝니다.</p>
+          <p className="mt-1 text-sm text-slate-500">알림을 누르면 내용을 확인할 수 있고, 확인한 알림은 읽음으로 바뀝니다.</p>
         </div>
         <button
           type="button"

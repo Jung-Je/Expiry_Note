@@ -641,7 +641,7 @@ function PricingTab() {
                   <button
                     type="button"
                     disabled
-                    className="w-full cursor-not-allowed rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white opacity-50"
+                    className="w-full cursor-not-allowed rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white/60"
                   >
                     준비 중
                   </button>
@@ -700,7 +700,7 @@ export function SettingsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">설정</h1>
-      <p className="mt-2 text-sm text-slate-500">프로필, 문의, 요금제 등 계정 설정을 관리하세요.</p>
+      <p className="mt-1 text-sm text-slate-500">프로필, 문의, 요금제 등 계정 설정을 관리하세요.</p>
 
       {/* 좁은 화면에서는 탭 메뉴를 위쪽 가로 줄로 올리고, 넓은 화면에서만 왼쪽 세로 메뉴로 둔다. */}
       <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:gap-6">

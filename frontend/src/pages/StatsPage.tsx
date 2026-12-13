@@ -36,7 +36,7 @@ export function StatsPage() {
     return (
       <div>
         <h1 className="text-2xl font-bold text-slate-900">통계</h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-500">
           등록된 항목이 없어 통계를 표시할 수 없습니다.{' '}
           <Link to="/items/new" className="font-medium text-brand hover:text-brand-hover">
             항목을 추가해보세요.

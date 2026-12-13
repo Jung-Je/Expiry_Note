@@ -23,7 +23,7 @@ export function ItemListRow({ item }: { item: ExpiryItem }) {
           <span className="truncate">{item.title}</span>
           {item.is_cancelled && <span className="shrink-0 text-xs font-normal text-emerald-700">해지 완료</span>}
         </p>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-0.5 truncate text-xs text-slate-500">
           {categoryLabel(item.category)} · {item.expiry_date}
         </p>
       </div>
