@@ -1,3 +1,5 @@
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../components/icons'
+import { StatusDday } from '../features/items/StatusDday'
 import {
   addMonths,
   eachDayOfInterval,
@@ -19,7 +21,6 @@ import {
   CATEGORY_OPTIONS,
   categoryLabel,
   STATUS_BADGE_STYLES,
-  STATUS_LABELS,
 } from '../features/items/constants'
 import { formatAmount } from '../features/items/format'
 import {
@@ -75,7 +76,7 @@ function NoteEditorModal({
             저장됨
           </span>
         </div>
-        <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700">
+        <p className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3.5 text-sm text-slate-700">
           {note.content}
         </p>
         <p className="mt-2 text-xs text-slate-400">
@@ -86,7 +87,7 @@ function NoteEditorModal({
             type="button"
             onClick={handleDelete}
             disabled={isPending}
-            className="rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
           >
             삭제
           </button>
@@ -94,14 +95,14 @@ function NoteEditorModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               닫기
             </button>
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
             >
               수정
             </button>
@@ -120,13 +121,13 @@ function NoteEditorModal({
         value={content}
         onChange={(event) => setContent(event.target.value)}
         placeholder="이 날짜에 남길 메모를 입력하세요."
-        className="mt-3 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+        className="mt-3 w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
       />
       <div className="mt-4 flex justify-end gap-3">
         <button
           type="button"
           onClick={() => (note ? setIsEditing(false) : onClose())}
-          className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
         >
           취소
         </button>
@@ -134,7 +135,7 @@ function NoteEditorModal({
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           저장
         </button>
@@ -153,20 +154,16 @@ function ScheduleDetailDrawer({ item, onClose }: { item: ExpiryItem; onClose: ()
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 transition hover:text-slate-600"
+          className="text-slate-400 transition-colors hover:text-slate-600"
           aria-label="닫기"
         >
-          ✕
+          <CloseIcon />
         </button>
       </div>
 
       <div className="mt-6 flex items-center justify-between">
         <p className="text-base font-medium text-slate-900">{item.title}</p>
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_STYLES[item.status]}`}
-        >
-          {STATUS_LABELS[item.status]}
-        </span>
+        <StatusDday status={item.status} daysUntilExpiry={item.days_until_expiry} />
       </div>
 
       <dl className="mt-4 flex flex-col gap-3 text-sm">
@@ -199,14 +196,14 @@ function ScheduleDetailDrawer({ item, onClose }: { item: ExpiryItem; onClose: ()
         <button
           type="button"
           onClick={() => navigate(`/items/${item.id}/edit`)}
-          className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          className="flex-1 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
         >
           수정
         </button>
         <button
           type="button"
           onClick={() => navigate(`/items/${item.id}`)}
-          className="flex-1 rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
+          className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
         >
           상세 보기
         </button>
@@ -283,7 +280,7 @@ export function SchedulePage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">일정</h1>
+      <h1 className="text-2xl font-bold text-slate-900">일정</h1>
       <p className="mt-2 text-sm text-slate-500">결제·만료 일정을 한눈에 확인하세요.</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -292,10 +289,10 @@ export function SchedulePage() {
             key={filter.value}
             type="button"
             onClick={() => setCategoryFilter(filter.value)}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+            className={`h-8 rounded-lg px-3 text-sm font-medium transition-colors ${
               categoryFilter === filter.value
-                ? 'bg-brand text-white'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:text-slate-900'
             }`}
           >
             {filter.label} {filter.count}
@@ -304,15 +301,15 @@ export function SchedulePage() {
       </div>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="rounded-2xl bg-white p-5 border border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex items-center justify-center gap-4">
             <button
               type="button"
               onClick={() => setCursor((prev) => subMonths(prev, 1))}
-              className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100"
+              className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
               aria-label="이전 달"
             >
-              ‹
+              <ChevronLeftIcon />
             </button>
             <span className="w-24 text-center text-sm font-semibold text-slate-900">
               {year}년 {month}월
@@ -320,10 +317,10 @@ export function SchedulePage() {
             <button
               type="button"
               onClick={() => setCursor((prev) => addMonths(prev, 1))}
-              className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100"
+              className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
               aria-label="다음 달"
             >
-              ›
+              <ChevronRightIcon />
             </button>
           </div>
 
@@ -352,7 +349,7 @@ export function SchedulePage() {
                         className={
                           isToday(day)
                             ? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-medium text-white'
-                            : `flex h-6 w-6 items-center justify-center rounded-full text-xs transition hover:bg-slate-100 ${inCurrentMonth ? 'text-slate-700' : 'text-slate-300'}`
+                            : `flex h-6 w-6 items-center justify-center rounded-full text-xs transition-colors hover:bg-slate-100 ${inCurrentMonth ? 'text-slate-700' : 'text-slate-300'}`
                         }
                       >
                         {day.getDate()}
@@ -380,7 +377,7 @@ export function SchedulePage() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-white p-5 border border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-slate-900">이번 달 일정</h2>
           <ul className="mt-4 flex flex-col gap-2">
             {monthItems.length === 0 && (
@@ -393,15 +390,11 @@ export function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="w-full rounded-lg bg-slate-50 px-3 py-2 text-left transition hover:bg-slate-100"
+                  className="w-full rounded-lg bg-slate-50 px-3 py-2 text-left transition-colors hover:bg-slate-100"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-medium text-slate-900">{item.title}</p>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_STYLES[item.status]}`}
-                    >
-                      {STATUS_LABELS[item.status]}
-                    </span>
+                    <StatusDday status={item.status} daysUntilExpiry={item.days_until_expiry} />
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">{item.expiry_date}</p>
                 </button>
@@ -410,7 +403,7 @@ export function SchedulePage() {
           </ul>
           <Link
             to="/items/new"
-            className="mt-4 block rounded-lg bg-brand px-3 py-2 text-center text-sm font-medium text-white transition hover:bg-brand-hover"
+            className="mt-4 block rounded-lg bg-brand px-3 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-brand-hover"
           >
             + 항목 추가
           </Link>

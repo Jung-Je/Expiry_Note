@@ -67,7 +67,7 @@ export function LoginPage() {
               type="email"
               autoComplete="email"
               placeholder="example@email.com"
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+              className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
               {...register('email')}
             />
             {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
@@ -87,7 +87,7 @@ export function LoginPage() {
               type="password"
               autoComplete="current-password"
               placeholder="비밀번호를 입력하세요"
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+              className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
               {...register('password')}
             />
             {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
@@ -98,7 +98,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
+            className="rounded-lg bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
           >
             로그인
           </button>
@@ -114,7 +114,7 @@ export function LoginPage() {
           <button
             type="button"
             onClick={handleKakaoLogin}
-            className="rounded-xl bg-[#FEE500] py-2.5 text-sm font-semibold text-[#191919] transition hover:brightness-95"
+            className="rounded-lg bg-[#FEE500] py-2.5 text-sm font-medium text-[#191919] transition-colors hover:bg-[#F5DC00]"
           >
             카카오로 계속하기
           </button>

@@ -10,7 +10,7 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
   const isSucceeded = status === 'succeeded'
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+      className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
         isSucceeded ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
       }`}
     >
@@ -28,12 +28,12 @@ export function AdminPaymentsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">결제 내역</h1>
+      <h1 className="text-2xl font-bold text-slate-900">결제 내역</h1>
       <p className="mt-1 text-sm text-slate-500">
         총 {data?.count ?? 0}건 · 성공 결제 합계 {formatAmount(overview?.revenue.total ?? 0)}
       </p>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white border border-slate-200">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

@@ -1,3 +1,4 @@
+import { CheckIcon } from '../components/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
@@ -11,15 +12,15 @@ import { useCreateItemMutation, useItemQuery, useUpdateItemMutation } from '../f
 import { extractErrorMessage } from '../lib/api'
 
 const inputStyle =
-  'rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
+  'rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
 const labelStyle = 'text-sm font-medium text-slate-700'
 
 function ItemCreatedModal({ item, onClose }: { item: ExpiryItem; onClose: () => void }) {
   return (
     <Modal onClose={onClose}>
       <div className="flex flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-600">
-          ✓
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+          <CheckIcon />
         </div>
         <h2 className="mt-4 text-lg font-semibold text-slate-900">항목 등록이 완료됐어요</h2>
         <p className="mt-2 text-sm text-slate-500">
@@ -33,13 +34,13 @@ function ItemCreatedModal({ item, onClose }: { item: ExpiryItem; onClose: () => 
         <div className="mt-6 flex w-full gap-3">
           <Link
             to="/schedule"
-            className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-center text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="flex-1 rounded-lg border border-slate-200 px-4 py-2 text-center text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             일정 보기
           </Link>
           <Link
             to="/"
-            className="flex-1 rounded-xl bg-brand px-4 py-2 text-center text-sm font-medium text-white transition hover:bg-brand-hover"
+            className="flex-1 rounded-lg bg-brand px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-brand-hover"
           >
             대시보드로
           </Link>
@@ -137,12 +138,12 @@ export function ItemFormPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">{isEdit ? '항목 수정' : '새 항목 추가'}</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{isEdit ? '항목 수정' : '새 항목 추가'}</h1>
       <p className="mt-2 text-sm text-slate-500">구독이나 계약 정보를 등록하고 알림을 받아보세요.</p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <form
-          className="flex flex-col gap-5 rounded-2xl bg-white p-6 border border-slate-200"
+          className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6"
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
@@ -267,8 +268,10 @@ export function ItemFormPage() {
                         key={preset.value}
                         type="button"
                         onClick={() => setValue('notify_days_before', String(preset.value))}
-                        className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                          isSelected ? 'bg-brand text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                        className={`h-9 rounded-lg border px-4 text-sm font-medium transition-colors ${
+                          isSelected
+                            ? 'border-brand bg-brand-light text-brand'
+                            : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         {preset.label}
@@ -302,26 +305,33 @@ export function ItemFormPage() {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               {isEdit ? '저장' : '저장하고 알림 받기'}
             </button>
           </div>
         </form>
 
-        <div className="h-fit rounded-2xl bg-brand-light p-6">
+        <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-base font-semibold text-slate-900">빠르게 등록하는 방법</h2>
-          <ol className="mt-3 flex flex-col gap-1.5 text-sm text-slate-600">
-            <li>1. 서비스 이름을 입력하세요.</li>
-            <li>2. 결제일 또는 만료일을 선택하세요.</li>
-            <li>3. 원하는 알림 시점을 설정하세요.</li>
+          <ol className="mt-4 flex flex-col gap-3 text-sm text-slate-600">
+            {['서비스 이름을 입력하세요.', '결제일 또는 만료일을 선택하세요.', '원하는 알림 시점을 설정하세요.'].map(
+              (step, index) => (
+                <li key={step} className="flex gap-3">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-medium text-slate-600">
+                    {index + 1}
+                  </span>
+                  {step}
+                </li>
+              ),
+            )}
           </ol>
         </div>
       </div>

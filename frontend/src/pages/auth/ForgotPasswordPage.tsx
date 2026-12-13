@@ -40,7 +40,7 @@ export function ForgotPasswordPage() {
         </div>
 
         {isSent ? (
-          <p className="rounded-xl bg-brand-light px-4 py-3 text-sm text-brand">
+          <p className="rounded-lg bg-brand-light px-4 py-3 text-sm text-brand">
             입력하신 이메일로 재설정 링크를 보냈습니다. 메일함을 확인해주세요.
           </p>
         ) : (
@@ -54,7 +54,7 @@ export function ForgotPasswordPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="example@email.com"
-                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
                 {...register('email')}
               />
               {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-lg bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               재설정 링크 보내기
             </button>

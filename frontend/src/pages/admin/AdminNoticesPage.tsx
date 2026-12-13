@@ -12,7 +12,7 @@ const MESSAGE_MAX_LENGTH = 500
 const AUDIENCE_VALUES: NoticeAudience[] = ['all', 'free', 'basic', 'pro']
 
 const inputClass =
-  'rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand'
+  'rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand'
 
 export function AdminNoticesPage() {
   const [title, setTitle] = useState('')
@@ -49,13 +49,13 @@ export function AdminNoticesPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">공지 발송</h1>
+      <h1 className="text-2xl font-bold text-slate-900">공지 발송</h1>
       <p className="mt-1 text-sm text-slate-500">
         회원의 알림 목록에 공지를 보냅니다. 이메일은 보내지 않으며, 보낸 공지는 되돌릴 수 없습니다.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-5 border border-slate-200">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-base font-semibold text-slate-900">새 공지</h2>
 
           <div className="mt-4 flex flex-col gap-4">
@@ -118,14 +118,14 @@ export function AdminNoticesPage() {
               type="button"
               disabled={!canSend || isPending}
               onClick={() => setIsConfirming(true)}
-              className="self-start rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+              className="self-start rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               공지 보내기
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white p-5 border border-slate-200">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex items-baseline justify-between">
             <h2 className="text-base font-semibold text-slate-900">보낸 공지</h2>
             <span className="text-xs text-slate-400">최근 20건</span>

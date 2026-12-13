@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from '../../components/icons'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdminUserSummaryQuery } from '../../features/admin/hooks'
@@ -13,7 +14,7 @@ import { formatAmount } from '../../features/items/format'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-5 border border-slate-200">
+    <section className="rounded-2xl border border-slate-200 bg-white p-6">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold text-slate-900">{title}</h2>
         {hint && <span className="text-xs text-slate-400">{hint}</span>}
@@ -40,8 +41,9 @@ export function AdminUserDetailPage() {
   const { data: summary, isLoading, isError } = useAdminUserSummaryQuery(userId)
 
   const backLink = (
-    <Link to="/admin/users" className="text-sm font-medium text-brand hover:text-brand-hover">
-      ← 회원 목록
+    <Link to="/admin/users" className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900">
+      <ArrowLeftIcon width={16} height={16} />
+      회원 목록
     </Link>
   )
 
@@ -63,7 +65,7 @@ export function AdminUserDetailPage() {
     <div>
       {backLink}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold text-slate-900">{user.name}</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{user.name}</h1>
         <UserStatusBadge user={user} />
         {user.is_staff && (
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">관리자</span>
@@ -122,7 +124,7 @@ export function AdminUserDetailPage() {
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{inquiry.title}</span>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${
                         inquiry.is_answered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                       }`}
                     >
@@ -131,7 +133,7 @@ export function AdminUserDetailPage() {
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-slate-600">{inquiry.content}</p>
                   {inquiry.reply && (
-                    <p className="mt-1 whitespace-pre-wrap rounded-xl bg-slate-50 px-3 py-2 text-slate-700">
+                    <p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-slate-700">
                       {inquiry.reply}
                     </p>
                   )}
@@ -159,7 +161,7 @@ export function AdminUserDetailPage() {
                     )}
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${
                       payment.status === 'succeeded' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                     }`}
                   >

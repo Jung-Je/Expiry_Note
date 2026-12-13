@@ -22,7 +22,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>
 
 const inputStyle =
-  'rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
+  'rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
 
 export function SignupPage() {
   const { signup } = useAuth()
@@ -115,7 +115,7 @@ export function SignupPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
+            className="rounded-lg bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
           >
             회원가입
           </button>

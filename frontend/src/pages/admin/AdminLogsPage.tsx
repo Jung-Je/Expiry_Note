@@ -22,7 +22,7 @@ export function AdminLogsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">작업 기록</h1>
+      <h1 className="text-2xl font-bold text-slate-900">작업 기록</h1>
       <p className="mt-1 text-sm text-slate-500">
         관리자가 한 작업을 누가 언제 했는지 확인합니다. 기록은 고치거나 지울 수 없습니다. 총 {data?.count ?? 0}건.
       </p>
@@ -34,7 +34,7 @@ export function AdminLogsPage() {
           setPage(1)
         }}
         aria-label="작업 종류"
-        className="mt-4 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
+        className="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
       >
         <option value="">모든 작업</option>
         {ACTION_VALUES.map((value) => (
@@ -44,7 +44,7 @@ export function AdminLogsPage() {
         ))}
       </select>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white border border-slate-200">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">
