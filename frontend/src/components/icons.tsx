@@ -201,3 +201,22 @@ export function ChevronRightIcon(props: IconProps) {
     </svg>
   )
 }
+
+/** 사이드바 접기/펼치기: 왼쪽 칸이 있는 창 모양 */
+export function SidebarIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <path d="M9.5 4.5v15" />
+    </svg>
+  )
+}
+
+export function LogoutIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M14 4.5H6.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1H14" />
+      <path d="M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5" />
+    </svg>
+  )
+}
