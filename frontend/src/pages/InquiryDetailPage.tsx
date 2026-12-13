@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from '../components/icons'
 import { Link, useParams } from 'react-router-dom'
 import type { InquiryCategory } from '../features/support/api'
 import { useMyInquiryQuery } from '../features/support/hooks'
@@ -27,8 +28,9 @@ export function InquiryDetailPage() {
   const { data: inquiry, isLoading, isError } = useMyInquiryQuery(Number(id))
 
   const backLink = (
-    <Link to="/settings?tab=inquiry" className="text-sm font-medium text-brand hover:text-brand-hover">
-      ← 문의 내역
+    <Link to="/settings?tab=inquiry" className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900">
+      <ArrowLeftIcon width={16} height={16} />
+      문의 내역
     </Link>
   )
 
@@ -53,7 +55,7 @@ export function InquiryDetailPage() {
           {CATEGORY_LABELS[inquiry.category]}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+          className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
             inquiry.is_answered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
           }`}
         >
@@ -61,14 +63,14 @@ export function InquiryDetailPage() {
         </span>
         <span className="text-xs text-slate-400">{formatDateTime(inquiry.created_at)}</span>
       </div>
-      <h1 className="mt-2 text-xl font-semibold text-slate-900">{inquiry.title}</h1>
+      <h1 className="mt-2 text-2xl font-bold text-slate-900">{inquiry.title}</h1>
 
-      <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <section className="mt-6 rounded-2xl border border-slate-200 bg-surface p-6">
         <h2 className="text-sm font-semibold text-slate-900">문의 내용</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{inquiry.content}</p>
       </section>
 
-      <section className="mt-4 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <section className="mt-4 rounded-2xl border border-slate-200 bg-surface p-6">
         <h2 className="text-sm font-semibold text-brand">답변</h2>
         {inquiry.is_answered ? (
           <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{inquiry.reply}</p>

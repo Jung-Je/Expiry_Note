@@ -17,7 +17,7 @@ const SIGNUP_SOURCE_VALUES: SignupSource[] = ['email', 'kakao', 'google']
 const ACTIVE_VALUES = ['true', 'false'] as const
 
 const selectClass =
-  'rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand'
+  'rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand'
 
 type FilterKey = 'search' | 'plan' | 'signup_source' | 'is_active'
 
@@ -65,7 +65,7 @@ export function AdminUsersPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">회원 관리</h1>
+      <h1 className="text-2xl font-bold text-slate-900">회원 관리</h1>
       <p className="mt-1 text-sm text-slate-500">
         가입한 회원을 조회하고 요금제와 계정 상태를 관리합니다. {hasFilter ? '조건에 맞는 회원' : '총'}{' '}
         {data?.count ?? 0}명.
@@ -78,7 +78,7 @@ export function AdminUsersPage() {
           onChange={(e) => setFilter('search', e.target.value)}
           placeholder="이메일 또는 이름으로 검색"
           aria-label="이메일 또는 이름으로 검색"
-          className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full max-w-sm rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand"
         />
         <select
           value={plan ?? ''}
@@ -127,7 +127,7 @@ export function AdminUsersPage() {
         )}
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm shadow-slate-200/70">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-surface">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

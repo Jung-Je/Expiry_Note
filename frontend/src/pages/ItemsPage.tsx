@@ -6,13 +6,14 @@ import { CATEGORY_OPTIONS, STATUS_LABELS } from '../features/items/constants'
 import { formatAmount } from '../features/items/format'
 import { useItemsQuery } from '../features/items/hooks'
 import { ItemListRow } from '../features/items/ItemListRow'
+import { PlusIcon } from '../components/icons'
 
 // 급한 순서대로 — 목록에서 가장 자주 찾는 건 곧 만료되는 항목이다.
 const STATUS_FILTERS: ItemStatus[] = ['urgent', 'upcoming', 'normal', 'expired']
 
-const chipBase = 'rounded-full px-3 py-1.5 text-sm font-medium transition'
-const chipActive = `${chipBase} bg-brand text-white`
-const chipInactive = `${chipBase} bg-white text-slate-600 shadow-sm shadow-slate-200/70 hover:text-slate-900`
+const chipBase = 'h-8 rounded-lg px-3 text-sm font-medium transition-colors'
+const chipActive = `${chipBase} bg-slate-900 text-slate-50`
+const chipInactive = `${chipBase} bg-surface text-slate-600 border border-slate-200 hover:text-slate-900`
 
 function monthLabel(month: string, currentMonth: string): string {
   if (month === currentMonth) return '이번 달'
@@ -61,14 +62,15 @@ export function ItemsPage() {
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">항목 목록</h1>
-          <p className="mt-2 text-sm text-slate-500">등록한 구독과 계약을 한눈에 확인하세요.</p>
+          <h1 className="text-2xl font-bold text-slate-900">항목 목록</h1>
+          <p className="mt-1 text-sm text-slate-500">등록한 구독과 계약을 한눈에 확인하세요.</p>
         </div>
         <Link
           to="/items/new"
-          className="shrink-0 whitespace-nowrap rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover"
+          className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover"
         >
-          + 새 항목 추가
+          <PlusIcon width={16} height={16} />
+          새 항목 추가
         </Link>
       </div>
 
@@ -79,13 +81,13 @@ export function ItemsPage() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder="이름으로 검색"
           aria-label="이름으로 검색"
-          className="w-full max-w-xs rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full max-w-xs rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand"
         />
         <select
           value={category ?? ''}
           onChange={(event) => setParam('category', event.target.value || undefined)}
           aria-label="유형"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
+          className="rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
         >
           <option value="">모든 유형</option>
           {CATEGORY_OPTIONS.map((option) => (
@@ -127,7 +129,7 @@ export function ItemsPage() {
         </button>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-surface p-6">
         {isLoading ? (
           <p className="text-sm text-slate-500">불러오는 중...</p>
         ) : isError ? (

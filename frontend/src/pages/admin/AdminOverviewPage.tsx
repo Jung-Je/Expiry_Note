@@ -1,25 +1,22 @@
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useAdminOverviewQuery } from '../../features/admin/hooks'
 import type { AdminPlan } from '../../features/admin/api'
 import { PLAN_LABELS } from '../../features/admin/labels'
 import { formatAmount } from '../../features/items/format'
+import { useChartColors, type ChartColors } from '../../features/theme/chartColors'
 
-// StatsPage와 같은 팔레트(dataviz 스킬 references/palette.md 기준)를 쓴다.
-const BRAND = '#635bff'
-const AXIS_TICK = { fill: '#94a3b8', fontSize: 12 }
-
-const PLAN_COLORS: Record<AdminPlan, string> = {
-  free: '#cbd5e1',
-  basic: '#2a78d6',
-  pro: '#635bff',
+// StatsPage와 같은 규칙: 강조는 하나(이번 달, 가장 비싼 플랜)만 잉크 블루, 나머지는 회색 단계.
+// 테마별 값은 features/theme/chartColors.ts에 있다.
+function planColor(plan: AdminPlan, colors: ChartColors): string {
+  return { free: colors.softBar, basic: colors.midBar, pro: colors.ink }[plan]
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+    <div className="rounded-2xl border border-slate-200 bg-surface p-6">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
+      <p className="mt-4 text-2xl font-semibold leading-none text-slate-900">{value}</p>
     </div>
   )
 }
@@ -41,16 +38,16 @@ function AttentionCard({
   const content = (
     <>
       <p className="text-sm text-slate-500">{label}</p>
-      <p className={`mt-2 text-xl font-bold ${isHighlighted ? 'text-amber-600' : 'text-slate-900'}`}>{value}</p>
+      <p className={`mt-4 text-2xl font-semibold leading-none ${isHighlighted ? 'text-amber-700' : 'text-slate-900'}`}>{value}</p>
       <p className="mt-1 text-xs text-slate-400">{hint}</p>
     </>
   )
-  const className = 'block rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70'
+  const className = 'block rounded-2xl border border-slate-200 bg-surface p-6'
   if (!to) {
     return <div className={className}>{content}</div>
   }
   return (
-    <Link to={to} className={`${className} transition hover:shadow-md`}>
+    <Link to={to} className={`${className} transition-colors hover:border-slate-300`}>
       {content}
     </Link>
   )
@@ -63,6 +60,7 @@ function formatMonthLabel(month: string): string {
 
 export function AdminOverviewPage() {
   const { data: overview, isLoading } = useAdminOverviewQuery()
+  const colors = useChartColors()
 
   if (isLoading) {
     return <p className="text-sm text-slate-500">불러오는 중...</p>
@@ -87,7 +85,7 @@ export function AdminOverviewPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">관리자 개요</h1>
+      <h1 className="text-2xl font-bold text-slate-900">관리자 개요</h1>
       <p className="mt-1 text-sm text-slate-500">전체 회원·구독·매출 현황을 한눈에 확인하세요.</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -126,7 +124,7 @@ export function AdminOverviewPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">최근 6개월 가입 추이</h2>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -134,18 +132,32 @@ export function AdminOverviewPage() {
                 <XAxis
                   dataKey="month"
                   tickLine={false}
-                  axisLine={{ stroke: '#f1f5f9' }}
-                  tick={AXIS_TICK}
+                  axisLine={{ stroke: colors.grid }}
+                  tick={{ fill: colors.axis, fontSize: 12 }}
                 />
-                <YAxis tickLine={false} axisLine={false} tick={AXIS_TICK} width={32} allowDecimals={false} />
-                <Tooltip formatter={(value) => `${value}명`} cursor={{ fill: '#f8fafc' }} />
-                <Bar dataKey="count" name="신규 가입" radius={[6, 6, 0, 0]} maxBarSize={36} fill={BRAND} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fill: colors.axis, fontSize: 12 }} width={32} allowDecimals={false} />
+                <Tooltip
+                  formatter={(value) => `${value}명`}
+                  cursor={{ fill: colors.cursor }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: colors.grid,
+                    backgroundColor: colors.tooltipBg,
+                    color: colors.tooltipText,
+                    fontSize: 13,
+                  }}
+                />
+                <Bar dataKey="count" name="신규 가입" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                  {signupData.map((row, index) => (
+                    <Cell key={row.month} fill={index === signupData.length - 1 ? colors.ink : colors.neutralBar} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm shadow-slate-200/70">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">플랜 분포</h2>
           <ul className="mt-4 flex flex-col gap-4">
             {planRows.map((row) => (
@@ -154,12 +166,12 @@ export function AdminOverviewPage() {
                   <span className="text-slate-700">{PLAN_LABELS[row.plan]}</span>
                   <span className="font-medium text-slate-900">{row.count}명</span>
                 </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-slate-100">
                   <div
-                    className="h-full rounded-full"
+                    className="h-full rounded-sm"
                     style={{
                       width: `${(row.count / totalPlanUsers) * 100}%`,
-                      backgroundColor: PLAN_COLORS[row.plan],
+                      backgroundColor: planColor(row.plan, colors),
                     }}
                   />
                 </div>
@@ -169,7 +181,7 @@ export function AdminOverviewPage() {
 
           <div className="mt-6 border-t border-slate-100 pt-4">
             <p className="text-sm text-slate-500">누적 매출</p>
-            <p className="mt-1 text-lg font-bold text-slate-900">{formatAmount(overview.revenue.total)}</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(overview.revenue.total)}</p>
           </div>
         </div>
       </div>

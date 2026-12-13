@@ -18,7 +18,7 @@ const PLAN_OPTIONS: { value: AdminPlan; description: string }[] = [
 const PLAN_BADGE_STYLES: Record<AdminPlan, string> = {
   free: 'bg-slate-100 text-slate-600',
   basic: 'bg-brand-light text-brand',
-  pro: 'bg-sidebar text-white',
+  pro: 'bg-panel text-white',
 }
 
 function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => void }) {
@@ -56,7 +56,7 @@ function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => voi
         {PLAN_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm transition ${
+            className={`flex cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm transition-colors ${
               plan === option.value ? 'border-brand bg-brand-light' : 'border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -87,7 +87,7 @@ function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => voi
             min={today}
             value={periodEnd}
             onChange={(event) => setPeriodEnd(event.target.value)}
-            className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+            className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
           />
           <p className="text-xs text-slate-500">
             {periodEnd
@@ -109,7 +109,7 @@ function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => voi
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
         >
           취소
         </button>
@@ -117,7 +117,7 @@ function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => voi
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           저장
         </button>
@@ -133,7 +133,7 @@ export function UserPlanCell({ user }: { user: AdminUser }) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PLAN_BADGE_STYLES[user.plan]}`}>
+        <span className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${PLAN_BADGE_STYLES[user.plan]}`}>
           {PLAN_LABELS[user.plan]}
         </span>
         <button
@@ -153,7 +153,7 @@ export function UserPlanCell({ user }: { user: AdminUser }) {
 export function UserStatusBadge({ user }: { user: AdminUser }) {
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+      className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
         user.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
       }`}
     >

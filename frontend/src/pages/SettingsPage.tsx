@@ -18,6 +18,7 @@ import { extractErrorMessage } from '../lib/api'
 // import { startCardRegistration } from '../features/billing/toss'
 import type { Inquiry, InquiryCategory } from '../features/support/api'
 import { useCreateInquiryMutation, useMyInquiriesQuery } from '../features/support/hooks'
+import { setThemePreference, useThemePreference, type ThemePreference } from '../features/theme/theme'
 
 const profileSchema = z.object({
   name: z.string().min(1, '이름을 입력하세요.').max(50),
@@ -52,7 +53,7 @@ const inquirySchema = z.object({
 type InquiryFormValues = z.infer<typeof inquirySchema>
 
 const inputStyle =
-  'rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
+  'rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none'
 
 function ProfileTab() {
   const { user, setUser } = useAuth()
@@ -82,7 +83,7 @@ function ProfileTab() {
       <h2 className="text-base font-semibold text-slate-900">프로필 설정</h2>
 
       <div className="mt-5 flex items-center gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xl font-semibold text-slate-600">
           {user?.name?.charAt(0)}
         </div>
         <p className="text-sm text-slate-500">가입 방식: {user?.signup_source === 'kakao' ? '카카오' : '이메일'}</p>
@@ -105,7 +106,7 @@ function ProfileTab() {
             id="email"
             value={user?.email ?? ''}
             disabled
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500"
           />
         </div>
 
@@ -115,7 +116,7 @@ function ProfileTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           변경사항 저장
         </button>
@@ -229,7 +230,7 @@ function SecurityTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           변경
         </button>
@@ -244,7 +245,7 @@ function SecurityTab() {
           type="button"
           onClick={() => setIsConfirming(true)}
           disabled={isWithdrawing}
-          className="mt-4 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+          className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
         >
           회원 탈퇴
         </button>
@@ -277,7 +278,7 @@ function formatInquiryDate(value: string): string {
 
 function MyInquiryCard({ inquiry }: { inquiry: Inquiry }) {
   return (
-    <li className="rounded-xl border border-slate-100 p-4">
+    <li className="rounded-lg border border-slate-100 p-4">
       <div className="flex items-center gap-2">
         <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
           {INQUIRY_CATEGORY_LABELS[inquiry.category]}
@@ -289,7 +290,7 @@ function MyInquiryCard({ inquiry }: { inquiry: Inquiry }) {
           {inquiry.title}
         </Link>
         <span
-          className={`ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
+          className={`ml-auto shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ${
             inquiry.is_answered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
           }`}
         >
@@ -414,7 +415,7 @@ function InquiryTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           문의 보내기
         </button>
@@ -442,7 +443,7 @@ function PaymentHistorySection() {
   return (
     <div className="mt-8">
       <h3 className="text-sm font-semibold text-slate-900">결제 내역</h3>
-      <div className="mt-3 overflow-x-auto rounded-xl border border-slate-100">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-100">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">
@@ -558,7 +559,7 @@ function PricingTab() {
       <p className="mt-1 text-sm text-slate-500">사용 규모에 맞는 플랜을 선택하세요.</p>
 
       {isPaid && (
-        <div className="mt-4 rounded-xl bg-brand-light px-4 py-3 text-sm text-brand">
+        <div className="mt-4 rounded-lg bg-brand-light px-4 py-3 text-sm text-brand">
           {isAdminGranted
             ? subscription?.current_period_end
               ? `관리자가 부여한 플랜입니다 — ${subscription.current_period_end}까지 이용할 수 있습니다.`
@@ -587,17 +588,17 @@ function PricingTab() {
               key={card.key}
               className={
                 isDark
-                  ? `rounded-2xl border-2 bg-sidebar p-5 ${isCurrent ? 'border-brand' : 'border-transparent'}`
-                  : 'rounded-2xl border border-slate-200 bg-white p-5'
+                  ? `rounded-2xl border bg-panel p-6 ${isCurrent ? 'border-white/40' : 'border-transparent'}`
+                  : 'rounded-2xl border border-slate-200 bg-surface p-6'
               }
             >
               <h3 className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {card.name}
               </h3>
-              <p className={`mt-1 text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <p className={`mt-2 text-2xl font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {card.priceLabel}
               </p>
-              <ul className={`mt-4 flex flex-col gap-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <ul className={`mt-4 flex flex-col gap-2 text-sm ${isDark ? 'text-white/75' : 'text-slate-600'}`}>
                 {card.features.map((feature) => (
                   <li key={feature}>· {feature}</li>
                 ))}
@@ -607,15 +608,15 @@ function PricingTab() {
                 {isCurrent ? (
                   isCanceling ? (
                     <p
-                      className={`rounded-xl px-3 py-2 text-center text-sm font-medium ${
-                        isDark ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-500'
+                      className={`rounded-lg px-3 py-2 text-center text-sm font-medium ${
+                        isDark ? 'bg-white/10 text-white/75' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       해지 예약됨
                     </p>
                   ) : card.key === 'free' || isAdminGranted ? (
                     // 관리자가 부여한 플랜은 결제 주기가 없어 해지 버튼을 두지 않는다.
-                    <p className="rounded-xl bg-brand-light px-3 py-2 text-center text-sm font-medium text-brand">
+                    <p className="rounded-lg bg-brand-light px-3 py-2 text-center text-sm font-medium text-brand">
                       현재 플랜
                     </p>
                   ) : (
@@ -623,7 +624,7 @@ function PricingTab() {
                       type="button"
                       onClick={() => setIsConfirmingCancel(true)}
                       disabled={cancelSubscription.isPending}
-                      className="w-full rounded-xl border border-red-400/40 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-400/10 disabled:opacity-50"
+                      className="w-full rounded-lg border border-red-400/40 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-400/10 disabled:opacity-50"
                     >
                       구독 해지
                     </button>
@@ -634,14 +635,14 @@ function PricingTab() {
                   //   type="button"
                   //   onClick={() => handleSubscribe(paidKey)}
                   //   disabled={isRedirecting}
-                  //   className="w-full rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+                  //   className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
                   // >
                   //   {isRedirecting ? '이동 중...' : '시작하기'}
                   // </button>
                   <button
                     type="button"
                     disabled
-                    className="w-full cursor-not-allowed rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white opacity-50"
+                    className="w-full cursor-not-allowed rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white/60"
                   >
                     준비 중
                   </button>
@@ -652,7 +653,7 @@ function PricingTab() {
                       type="button"
                       onClick={() => handleChangePlan(paidKey)}
                       disabled={changePlan.isPending}
-                      className="w-full rounded-xl border border-white/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                      className="w-full rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50"
                     >
                       이 플랜으로 변경
                     </button>
@@ -679,10 +680,93 @@ function PricingTab() {
   )
 }
 
-type TabKey = 'profile' | 'security' | 'inquiry' | 'pricing'
+const THEME_OPTIONS: { value: ThemePreference; label: string; description: string }[] = [
+  { value: 'system', label: '시스템 설정 따르기', description: '기기의 라이트·다크 설정에 맞춰 바뀝니다.' },
+  { value: 'light', label: '라이트', description: '밝은 바탕에 어두운 글자.' },
+  { value: 'dark', label: '다크', description: '어두운 바탕에 밝은 글자. 밤에 보기 편합니다.' },
+]
+
+/** 테마 미리보기 그림: 사이드바 띠 + 카드 두 장. system은 반반으로 보여준다. */
+function ThemeSwatch({ value }: { value: ThemePreference }) {
+  const light = (
+    <div className="flex h-full bg-[#f8f7f4]">
+      <div className="w-1/4 border-r border-[#e3e0d9] bg-white" />
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        <div className="h-2 w-1/2 rounded-sm bg-[#1f1d1a]" />
+        <div className="h-5 rounded border border-[#e3e0d9] bg-white" />
+        <div className="h-5 rounded border border-[#e3e0d9] bg-white" />
+      </div>
+    </div>
+  )
+  const dark = (
+    <div className="flex h-full bg-[#121110]">
+      <div className="w-1/4 border-r border-[#2f2c28] bg-[#1b1a17]" />
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        <div className="h-2 w-1/2 rounded-sm bg-[#f1efea]" />
+        <div className="h-5 rounded border border-[#2f2c28] bg-[#1b1a17]" />
+        <div className="h-5 rounded border border-[#2f2c28] bg-[#1b1a17]" />
+      </div>
+    </div>
+  )
+  return (
+    <div aria-hidden className="relative h-20 overflow-hidden rounded-lg border border-slate-200">
+      {value === 'dark' ? dark : light}
+      {value === 'system' && <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden">{dark}</div>}
+    </div>
+  )
+}
+
+/** 화면 탭: 라이트/다크/시스템 중 고르면 바로 적용되고 이 브라우저에 기억된다. */
+function DisplayTab() {
+  const preference = useThemePreference()
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">화면 테마</h2>
+        <p className="mt-1 text-sm text-slate-500">고르면 바로 적용되고, 이 브라우저에 저장됩니다.</p>
+      </div>
+      <fieldset>
+        <legend className="sr-only">화면 테마</legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {THEME_OPTIONS.map((option) => {
+            const isSelected = preference === option.value
+            return (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer flex-col gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                  isSelected ? 'border-brand bg-brand-light' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={option.value}
+                  checked={isSelected}
+                  onChange={() => setThemePreference(option.value)}
+                  className="sr-only"
+                />
+                <ThemeSwatch value={option.value} />
+                <span>
+                  <span className={`block text-sm font-medium ${isSelected ? 'text-brand' : 'text-slate-900'}`}>
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{option.description}</span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+    </div>
+  )
+}
+
+type TabKey = 'profile' | 'display' | 'security' | 'inquiry' | 'pricing'
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'profile', label: '프로필' },
+  { key: 'display', label: '화면' },
   { key: 'inquiry', label: '문의' },
   { key: 'pricing', label: '요금제' },
   { key: 'security', label: '보안' },
@@ -699,18 +783,18 @@ export function SettingsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">설정</h1>
-      <p className="mt-2 text-sm text-slate-500">프로필, 문의, 요금제 등 계정 설정을 관리하세요.</p>
+      <h1 className="text-2xl font-bold text-slate-900">설정</h1>
+      <p className="mt-1 text-sm text-slate-500">프로필, 화면, 문의, 요금제 등 설정을 관리하세요.</p>
 
       {/* 좁은 화면에서는 탭 메뉴를 위쪽 가로 줄로 올리고, 넓은 화면에서만 왼쪽 세로 메뉴로 둔다. */}
       <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:gap-6">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm shadow-slate-200/70 lg:w-48 lg:flex-col">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface p-2 lg:w-48 lg:flex-col">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                 activeTab === tab.key
                   ? 'bg-brand-light text-brand'
                   : 'text-slate-600 hover:bg-slate-50'
@@ -721,8 +805,9 @@ export function SettingsPage() {
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 rounded-2xl bg-white p-4 shadow-sm shadow-slate-200/70 sm:p-6">
+        <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-surface p-4 sm:p-6">
           {activeTab === 'profile' && <ProfileTab />}
+          {activeTab === 'display' && <DisplayTab />}
           {activeTab === 'inquiry' && <InquiryTab />}
           {activeTab === 'pricing' && <PricingTab />}
           {activeTab === 'security' && <SecurityTab />}

@@ -15,9 +15,9 @@ const CATEGORY_VALUES: InquiryCategory[] = ['general', 'billing', 'bug', 'featur
 const ANSWERED_VALUES = ['true', 'false'] as const
 
 // 항목 목록(ItemsPage)의 필터 칩과 같은 모양.
-const chipBase = 'rounded-full px-3 py-1.5 text-sm font-medium transition'
-const chipActive = `${chipBase} bg-brand text-white`
-const chipInactive = `${chipBase} bg-white text-slate-600 shadow-sm shadow-slate-200/70 hover:text-slate-900`
+const chipBase = 'h-8 rounded-lg px-3 text-sm font-medium transition-colors'
+const chipActive = `${chipBase} bg-slate-900 text-slate-50`
+const chipInactive = `${chipBase} bg-surface text-slate-600 border border-slate-200 hover:text-slate-900`
 
 function InquiryRow({ inquiry }: { inquiry: AdminInquiry }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -50,7 +50,7 @@ function InquiryRow({ inquiry }: { inquiry: AdminInquiry }) {
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{inquiry.title}</span>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+          className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${
             inquiry.is_answered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
           }`}
         >
@@ -85,14 +85,14 @@ function InquiryRow({ inquiry }: { inquiry: AdminInquiry }) {
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder="유저가 설정 > 문의 화면에서 볼 답변을 입력하세요."
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+              className="rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand"
             />
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="button"
               disabled={!isDirty || isPending}
               onClick={handleSave}
-              className="self-start rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
+              className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               {isPending ? '저장 중...' : '답변 등록'}
             </button>
@@ -143,7 +143,7 @@ export function AdminInquiriesPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-900">문의 관리</h1>
+      <h1 className="text-2xl font-bold text-slate-900">문의 관리</h1>
       <p className="mt-1 text-sm text-slate-500">
         {hasFilter ? '조건에 맞는 문의' : '총'} {data?.count ?? 0}건 · 전체 미답변 {unansweredCount}건
       </p>
@@ -178,7 +178,7 @@ export function AdminInquiriesPage() {
           value={category ?? ''}
           onChange={(e) => setFilter('category', e.target.value)}
           aria-label="문의 유형"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 outline-none focus:border-brand"
+          className="rounded-lg border border-slate-200 bg-surface px-3.5 py-2 text-sm text-slate-700 outline-none focus:border-brand"
         >
           <option value="">모든 유형</option>
           {CATEGORY_VALUES.map((value) => (
@@ -189,7 +189,7 @@ export function AdminInquiriesPage() {
         </select>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-white shadow-sm shadow-slate-200/70">
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-surface">
         {isLoading && <p className="px-4 py-6 text-center text-sm text-slate-500">불러오는 중...</p>}
         {isError && (
           <p className="px-4 py-6 text-center text-sm text-red-600">

@@ -6,7 +6,7 @@ interface PaginationProps {
 }
 
 const buttonClass =
-  'rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white'
+  'h-9 rounded-lg border border-slate-200 bg-surface px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-surface'
 
 /** 이전/다음 버튼과 "2 / 5" 표시. 한 페이지로 끝나면 아무것도 그리지 않는다. */
 export function Pagination({ page: requestedPage, pageSize, totalCount, onChange }: PaginationProps) {

@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>만료노트</title>
+    <!-- 저장된 화면 테마(src/features/theme/theme.ts와 같은 키·규칙)를 React보다 먼저 적용해,
+         다크 모드 사용자가 처음 열 때 흰 화면이 번쩍이지 않게 한다. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('expiry-note:theme')
+        var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

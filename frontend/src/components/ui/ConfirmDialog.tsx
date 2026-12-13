@@ -1,3 +1,4 @@
+import { AlertIcon } from '../icons'
 import { Modal } from './Modal'
 
 interface ConfirmDialogProps {
@@ -23,8 +24,8 @@ export function ConfirmDialog({
   return (
     <Modal onClose={onCancel}>
       <div className="flex flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-xl font-bold text-red-600">
-          !
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <AlertIcon />
         </div>
         <h2 className="mt-4 text-lg font-semibold text-slate-900">{title}</h2>
         <p className="mt-2 text-sm text-slate-500">{description}</p>
@@ -33,7 +34,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="h-10 flex-1 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             {cancelLabel}
           </button>
@@ -41,7 +42,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={isConfirming}
-            className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500 disabled:opacity-50"
+            className="h-10 flex-1 rounded-lg bg-danger px-4 text-sm font-medium text-white transition-colors hover:bg-danger-hover disabled:opacity-50"
           >
             {confirmLabel}
           </button>
