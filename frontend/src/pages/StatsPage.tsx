@@ -2,14 +2,10 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { Link } from 'react-router-dom'
 import { formatAmount } from '../features/items/format'
 import { useItemStatsQuery } from '../features/items/hooks'
+import { useChartColors } from '../features/theme/chartColors'
 
 // 차트 색은 하나만 강조한다: 이번 달(또는 가장 큰 지출)만 잉크 블루,
-// 나머지는 같은 회색 단계. 값은 index.css의 --color-brand / slate 램프와 같다.
-const INK = '#2f4fa3'
-const NEUTRAL_BAR = '#cbc7be'
-const GRID = '#e3e0d9'
-
-const AXIS_TICK = { fill: '#736e65', fontSize: 12 }
+// 나머지는 같은 회색 단계. 테마별 값은 features/theme/chartColors.ts에 있다.
 
 function formatMonthLabel(month: string): string {
   const [, monthPart] = month.split('-')
@@ -18,7 +14,7 @@ function formatMonthLabel(month: string): string {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="rounded-2xl border border-slate-200 bg-surface p-6">
       <p className="text-sm text-slate-500">{label}</p>
       <p className="mt-4 text-2xl font-semibold leading-none text-slate-900">{value}</p>
     </div>
@@ -27,6 +23,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
 
 export function StatsPage() {
   const { data: stats, isLoading } = useItemStatsQuery()
+  const colors = useChartColors()
 
   if (isLoading) {
     return <p className="text-sm text-slate-500">불러오는 중...</p>
@@ -73,7 +70,7 @@ export function StatsPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-900">월별 고정비</h2>
             <span className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -87,24 +84,30 @@ export function StatsPage() {
                 <XAxis
                   dataKey="month"
                   tickLine={false}
-                  axisLine={{ stroke: GRID }}
-                  tick={AXIS_TICK}
+                  axisLine={{ stroke: colors.grid }}
+                  tick={{ fill: colors.axis, fontSize: 12 }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={AXIS_TICK}
+                  tick={{ fill: colors.axis, fontSize: 12 }}
                   width={48}
                   tickFormatter={(value: number) => `${(value / 10000).toLocaleString('ko-KR')}만`}
                 />
                 <Tooltip
                   formatter={(value) => formatAmount(Number(value))}
-                  cursor={{ fill: '#f8f7f4' }}
-                  contentStyle={{ borderRadius: 8, borderColor: GRID, fontSize: 13 }}
+                  cursor={{ fill: colors.cursor }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: colors.grid,
+                    backgroundColor: colors.tooltipBg,
+                    color: colors.tooltipText,
+                    fontSize: 13,
+                  }}
                 />
                 <Bar dataKey="total_amount" name="고정비" radius={[4, 4, 0, 0]} maxBarSize={40}>
                   {monthlyData.map((row) => (
-                    <Cell key={row.month} fill={row.isCurrent ? INK : NEUTRAL_BAR} />
+                    <Cell key={row.month} fill={row.isCurrent ? colors.ink : colors.neutralBar} />
                   ))}
                 </Bar>
               </BarChart>
@@ -112,7 +115,7 @@ export function StatsPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">카테고리별 지출</h2>
           {categoryBreakdown.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">결제 금액이 등록된 항목이 없습니다.</p>
@@ -129,7 +132,7 @@ export function StatsPage() {
                       className="h-full rounded-sm"
                       style={{
                         width: `${(row.total_amount / maxCategoryAmount) * 100}%`,
-                        backgroundColor: index === 0 ? INK : NEUTRAL_BAR,
+                        backgroundColor: index === 0 ? colors.ink : colors.neutralBar,
                       }}
                     />
                   </div>

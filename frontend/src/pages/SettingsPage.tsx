@@ -18,6 +18,7 @@ import { extractErrorMessage } from '../lib/api'
 // import { startCardRegistration } from '../features/billing/toss'
 import type { Inquiry, InquiryCategory } from '../features/support/api'
 import { useCreateInquiryMutation, useMyInquiriesQuery } from '../features/support/hooks'
+import { setThemePreference, useThemePreference, type ThemePreference } from '../features/theme/theme'
 
 const profileSchema = z.object({
   name: z.string().min(1, '이름을 입력하세요.').max(50),
@@ -115,7 +116,7 @@ function ProfileTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           변경사항 저장
         </button>
@@ -229,7 +230,7 @@ function SecurityTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           변경
         </button>
@@ -414,7 +415,7 @@ function InquiryTab() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           문의 보내기
         </button>
@@ -588,7 +589,7 @@ function PricingTab() {
               className={
                 isDark
                   ? `rounded-2xl border bg-panel p-6 ${isCurrent ? 'border-white/40' : 'border-transparent'}`
-                  : 'rounded-2xl border border-slate-200 bg-white p-6'
+                  : 'rounded-2xl border border-slate-200 bg-surface p-6'
               }
             >
               <h3 className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -597,7 +598,7 @@ function PricingTab() {
               <p className={`mt-2 text-2xl font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {card.priceLabel}
               </p>
-              <ul className={`mt-4 flex flex-col gap-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <ul className={`mt-4 flex flex-col gap-2 text-sm ${isDark ? 'text-white/75' : 'text-slate-600'}`}>
                 {card.features.map((feature) => (
                   <li key={feature}>· {feature}</li>
                 ))}
@@ -608,7 +609,7 @@ function PricingTab() {
                   isCanceling ? (
                     <p
                       className={`rounded-lg px-3 py-2 text-center text-sm font-medium ${
-                        isDark ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-500'
+                        isDark ? 'bg-white/10 text-white/75' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       해지 예약됨
@@ -634,7 +635,7 @@ function PricingTab() {
                   //   type="button"
                   //   onClick={() => handleSubscribe(paidKey)}
                   //   disabled={isRedirecting}
-                  //   className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+                  //   className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
                   // >
                   //   {isRedirecting ? '이동 중...' : '시작하기'}
                   // </button>
@@ -679,10 +680,93 @@ function PricingTab() {
   )
 }
 
-type TabKey = 'profile' | 'security' | 'inquiry' | 'pricing'
+const THEME_OPTIONS: { value: ThemePreference; label: string; description: string }[] = [
+  { value: 'system', label: '시스템 설정 따르기', description: '기기의 라이트·다크 설정에 맞춰 바뀝니다.' },
+  { value: 'light', label: '라이트', description: '밝은 바탕에 어두운 글자.' },
+  { value: 'dark', label: '다크', description: '어두운 바탕에 밝은 글자. 밤에 보기 편합니다.' },
+]
+
+/** 테마 미리보기 그림: 사이드바 띠 + 카드 두 장. system은 반반으로 보여준다. */
+function ThemeSwatch({ value }: { value: ThemePreference }) {
+  const light = (
+    <div className="flex h-full bg-[#f8f7f4]">
+      <div className="w-1/4 border-r border-[#e3e0d9] bg-white" />
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        <div className="h-2 w-1/2 rounded-sm bg-[#1f1d1a]" />
+        <div className="h-5 rounded border border-[#e3e0d9] bg-white" />
+        <div className="h-5 rounded border border-[#e3e0d9] bg-white" />
+      </div>
+    </div>
+  )
+  const dark = (
+    <div className="flex h-full bg-[#121110]">
+      <div className="w-1/4 border-r border-[#2f2c28] bg-[#1b1a17]" />
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        <div className="h-2 w-1/2 rounded-sm bg-[#f1efea]" />
+        <div className="h-5 rounded border border-[#2f2c28] bg-[#1b1a17]" />
+        <div className="h-5 rounded border border-[#2f2c28] bg-[#1b1a17]" />
+      </div>
+    </div>
+  )
+  return (
+    <div aria-hidden className="relative h-20 overflow-hidden rounded-lg border border-slate-200">
+      {value === 'dark' ? dark : light}
+      {value === 'system' && <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden">{dark}</div>}
+    </div>
+  )
+}
+
+/** 화면 탭: 라이트/다크/시스템 중 고르면 바로 적용되고 이 브라우저에 기억된다. */
+function DisplayTab() {
+  const preference = useThemePreference()
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">화면 테마</h2>
+        <p className="mt-1 text-sm text-slate-500">고르면 바로 적용되고, 이 브라우저에 저장됩니다.</p>
+      </div>
+      <fieldset>
+        <legend className="sr-only">화면 테마</legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {THEME_OPTIONS.map((option) => {
+            const isSelected = preference === option.value
+            return (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer flex-col gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                  isSelected ? 'border-brand bg-brand-light' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={option.value}
+                  checked={isSelected}
+                  onChange={() => setThemePreference(option.value)}
+                  className="sr-only"
+                />
+                <ThemeSwatch value={option.value} />
+                <span>
+                  <span className={`block text-sm font-medium ${isSelected ? 'text-brand' : 'text-slate-900'}`}>
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{option.description}</span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+    </div>
+  )
+}
+
+type TabKey = 'profile' | 'display' | 'security' | 'inquiry' | 'pricing'
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'profile', label: '프로필' },
+  { key: 'display', label: '화면' },
   { key: 'inquiry', label: '문의' },
   { key: 'pricing', label: '요금제' },
   { key: 'security', label: '보안' },
@@ -700,11 +784,11 @@ export function SettingsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">설정</h1>
-      <p className="mt-1 text-sm text-slate-500">프로필, 문의, 요금제 등 계정 설정을 관리하세요.</p>
+      <p className="mt-1 text-sm text-slate-500">프로필, 화면, 문의, 요금제 등 설정을 관리하세요.</p>
 
       {/* 좁은 화면에서는 탭 메뉴를 위쪽 가로 줄로 올리고, 넓은 화면에서만 왼쪽 세로 메뉴로 둔다. */}
       <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:gap-6">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 lg:w-48 lg:flex-col">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface p-2 lg:w-48 lg:flex-col">
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -721,8 +805,9 @@ export function SettingsPage() {
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-surface p-4 sm:p-6">
           {activeTab === 'profile' && <ProfileTab />}
+          {activeTab === 'display' && <DisplayTab />}
           {activeTab === 'inquiry' && <InquiryTab />}
           {activeTab === 'pricing' && <PricingTab />}
           {activeTab === 'security' && <SecurityTab />}

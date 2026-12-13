@@ -1,6 +1,9 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 @import "tailwindcss";
 
+/* dark: 변형은 운영체제 설정이 아니라 <html data-theme="dark">(사용자가 고른 테마)를 따른다. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 /* 만료노트 디자인 토큰 — 방향: 가계부·영수증·탁상 달력. 꼼꼼하고 차분하며 약간 따뜻하게.
  * 화면 바탕은 아주 살짝 따뜻한 회색이고, 색은 내용(금액·임박·차트)에만 쓴다.
  * slate 스케일 자체를 따뜻한 회색으로 바꿔 두어서, 화면마다 쓰는 text-slate-* /
@@ -25,12 +28,22 @@
   /* 먹색 면: 항목 상세 요약 카드·유료 요금제 카드처럼 내용을 강조할 때만 작게 쓴다.
    * 사이드바·로그인 배경 같은 넓은 면은 밝게 둔다(넓은 어두운 면 위 밝은 글자는 난시가 있으면
    * 번져 보이고, 밝은 본문과 오가며 눈이 쉽게 피로해진다). */
+  /* 항상 어두운 면이라 그 위 글자는 테마와 상관없이 흰색 계열(text-white, text-white/60~75)을 쓴다. */
   --color-panel: #1b1a17;
 
   /* 강조색: 장부 잉크 같은 짙은 파랑. 주요 버튼, 선택, 핵심 숫자 하나에만 쓴다. */
   --color-brand: #2f4fa3;
   --color-brand-hover: #263f85;
   --color-brand-light: #e8ecf6;
+  /* 브랜드 면(주요 버튼·오늘 날짜) 위 글자 */
+  --color-on-brand: #ffffff;
+
+  /* 카드·입력칸·사이드바 같은 흰 면. 다크 모드에선 바탕보다 한 단계 밝은 어두운 면이 된다. */
+  --color-surface: #ffffff;
+
+  /* 삭제 확인 버튼·알림 배지처럼 흰 글자를 얹는 빨강. 두 테마 모두 같은 값이라 대비가 유지된다. */
+  --color-danger: #c53030;
+  --color-danger-hover: #a12828;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -38,8 +51,57 @@
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 다크 모드. <html data-theme="dark">일 때 위 색 변수만 바꿔서, 화면 코드의 bg-slate-* / text-slate-*
+ * 같은 클래스가 그대로 어두운 화면이 된다. 회색 램프는 순서를 뒤집는다(50이 가장 어두운 바탕,
+ * 900이 가장 밝은 본문 글자). 상태색은 어두운 바탕 위에서 읽히도록 옅은 면 + 밝은 글자로 바꾼다.
+ * 본문 글자(900)·보조 글자(500)·링크(brand)는 surface 위에서 모두 4.5:1 이상. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-slate-50: #121110;
+  --color-slate-100: #24221f;
+  --color-slate-200: #2f2c28;
+  --color-slate-300: #46423c;
+  --color-slate-400: #6e695f;
+  --color-slate-500: #a39e94;
+  --color-slate-600: #bcb7ad;
+  --color-slate-700: #d2cec5;
+  --color-slate-800: #e4e1da;
+  --color-slate-900: #f1efea;
+  --color-slate-950: #f8f7f4;
+
+  --color-surface: #1b1a17;
+  --color-panel: #2a2824;
+
+  --color-brand: #8da5e8;
+  --color-brand-hover: #a8bbee;
+  --color-brand-light: #1e2538;
+  --color-on-brand: #0f1424;
+
+  --color-red-50: #2c1716;
+  --color-red-200: #5a2724;
+  --color-red-300: #f5a3a0;
+  --color-red-400: #f07a74;
+  --color-red-500: #f07a74;
+  --color-red-600: #f2817b;
+  --color-red-700: #f6a19c;
+
+  --color-emerald-50: #13261c;
+  --color-emerald-600: #5fd39a;
+  --color-emerald-700: #7ddcaa;
+  --color-emerald-800: #9ae5bd;
+
+  --color-amber-50: #2a2112;
+  --color-amber-200: #5a4721;
+  --color-amber-500: #f0b437;
+  --color-amber-600: #f3c057;
+  --color-amber-700: #f5cb6e;
+  --color-amber-800: #f8d98f;
+}
+
 @layer base {
   html {
+    color-scheme: light;
     color: var(--color-slate-900);
     background-color: var(--color-slate-50);
   }

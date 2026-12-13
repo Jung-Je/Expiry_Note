@@ -17,11 +17,11 @@ function usePlayIntroOnce() {
 function DeskCalendarPage({ playIntro }: { playIntro: boolean }) {
   return (
     <div
-      className={`w-64 -rotate-2 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_16px_32px_rgba(31,29,26,0.10)] ${
+      className={`w-64 -rotate-2 rounded-2xl border border-slate-200 bg-surface text-slate-900 shadow-[0_16px_32px_rgba(31,29,26,0.10)] ${
         playIntro ? 'auth-calendar-enter' : ''
       }`}
     >
-      <div className="flex h-11 items-center justify-between rounded-t-2xl bg-brand px-5 text-sm font-medium text-white">
+      <div className="flex h-11 items-center justify-between rounded-t-2xl bg-brand px-5 text-sm font-medium text-on-brand">
         <span>12월</span>
         <span className="flex gap-10" aria-hidden>
           <span className="h-2 w-2 rounded-full bg-panel" />
@@ -39,7 +39,7 @@ function DeskCalendarPage({ playIntro }: { playIntro: boolean }) {
         {playIntro && (
           <div
             aria-hidden
-            className="auth-calendar-sheet absolute inset-0 flex flex-col items-center bg-white px-5 pb-6 pt-5"
+            className="auth-calendar-sheet absolute inset-0 flex flex-col items-center bg-surface px-5 pb-6 pt-5"
           >
             <span className="text-7xl font-semibold leading-none tracking-tight">23</span>
             <span className="mt-3 text-sm font-medium text-slate-500">결제 4일 전</span>
@@ -57,7 +57,7 @@ function DeskCalendarPage({ playIntro }: { playIntro: boolean }) {
 /** 인증 화면 한 장에 쓰는 흰 카드. 로그인/회원가입은 카드 두 장을 앞뒤로 붙여 뒤집는다. */
 // 좁은 화면은 바탕 자체가 흰색이라 카드 여백·그림자 없이 바로 내용을 놓는다.
 export const authCardClassName =
-  'rounded-2xl bg-white lg:border lg:border-slate-200 lg:p-8 lg:shadow-[0_16px_32px_rgba(31,29,26,0.08)]'
+  'rounded-2xl bg-surface lg:border lg:border-slate-200 lg:p-8 lg:shadow-[0_16px_32px_rgba(31,29,26,0.08)]'
 
 /**
  * 인증 화면 공통 틀. 화면 전체를 앱과 같은 따뜻한 밝은 회색으로 깔고 가운데에 [달력 · 소개]와
@@ -73,7 +73,7 @@ export function AuthLayout({ children, card = true }: { children: ReactNode; car
   const playIntro = usePlayIntroOnce()
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white lg:bg-slate-100">
+    <div className="flex min-h-screen items-center justify-center bg-surface lg:bg-slate-100 dark:lg:bg-slate-50">
       <div className="flex w-full max-w-5xl items-center justify-center gap-20 px-4 py-10 lg:px-10">
         <div className="hidden w-80 shrink-0 flex-col gap-12 text-slate-900 lg:flex">
           <div className="flex items-baseline gap-2">

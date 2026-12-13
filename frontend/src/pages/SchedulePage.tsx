@@ -102,7 +102,7 @@ function NoteEditorModal({
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover"
             >
               수정
             </button>
@@ -135,7 +135,7 @@ function NoteEditorModal({
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           저장
         </button>
@@ -203,7 +203,7 @@ function ScheduleDetailDrawer({ item, onClose }: { item: ExpiryItem; onClose: ()
         <button
           type="button"
           onClick={() => navigate(`/items/${item.id}`)}
-          className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+          className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover"
         >
           상세 보기
         </button>
@@ -291,8 +291,8 @@ export function SchedulePage() {
             onClick={() => setCategoryFilter(filter.value)}
             className={`h-8 rounded-lg px-3 text-sm font-medium transition-colors ${
               categoryFilter === filter.value
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:text-slate-900'
+                ? 'bg-slate-900 text-slate-50'
+                : 'border border-slate-200 bg-surface text-slate-600 hover:text-slate-900'
             }`}
           >
             {filter.label} {filter.count}
@@ -301,7 +301,7 @@ export function SchedulePage() {
       </div>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <div className="flex items-center justify-center gap-4">
             <button
               type="button"
@@ -348,7 +348,7 @@ export function SchedulePage() {
                         title={hasNote ? notesByDate.get(key)?.content : '메모 추가'}
                         className={
                           isToday(day)
-                            ? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-medium text-white'
+                            ? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-medium text-on-brand'
                             : `flex h-6 w-6 items-center justify-center rounded-full text-xs transition-colors hover:bg-slate-100 ${inCurrentMonth ? 'text-slate-700' : 'text-slate-300'}`
                         }
                       >
@@ -377,7 +377,7 @@ export function SchedulePage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-sm font-semibold text-slate-900">이번 달 일정</h2>
           <ul className="mt-4 flex flex-col gap-2">
             {monthItems.length === 0 && (
@@ -403,7 +403,7 @@ export function SchedulePage() {
           </ul>
           <Link
             to="/items/new"
-            className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+            className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover"
           >
             <PlusIcon width={16} height={16} />
             항목 추가

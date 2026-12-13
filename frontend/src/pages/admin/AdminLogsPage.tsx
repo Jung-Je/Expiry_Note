@@ -34,7 +34,7 @@ export function AdminLogsPage() {
           setPage(1)
         }}
         aria-label="작업 종류"
-        className="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
+        className="mt-4 rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"
       >
         <option value="">모든 작업</option>
         {ACTION_VALUES.map((value) => (
@@ -44,7 +44,7 @@ export function AdminLogsPage() {
         ))}
       </select>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-surface">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

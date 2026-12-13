@@ -17,7 +17,7 @@ const SIGNUP_SOURCE_VALUES: SignupSource[] = ['email', 'kakao', 'google']
 const ACTIVE_VALUES = ['true', 'false'] as const
 
 const selectClass =
-  'rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand'
+  'rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-brand'
 
 type FilterKey = 'search' | 'plan' | 'signup_source' | 'is_active'
 
@@ -78,7 +78,7 @@ export function AdminUsersPage() {
           onChange={(e) => setFilter('search', e.target.value)}
           placeholder="이메일 또는 이름으로 검색"
           aria-label="이메일 또는 이름으로 검색"
-          className="w-full max-w-sm rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full max-w-sm rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand"
         />
         <select
           value={plan ?? ''}
@@ -127,7 +127,7 @@ export function AdminUsersPage() {
         )}
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-surface">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-slate-500">

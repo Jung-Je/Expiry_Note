@@ -34,7 +34,7 @@ function StatCard({
   return (
     <Link
       to={to}
-      className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="group flex flex-col rounded-2xl border border-slate-200 bg-surface p-6 transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">{label}</p>
@@ -62,7 +62,7 @@ function MonthReceipt({ amount, isLoading }: { amount: number | null; isLoading:
       to={`/items?month=${format(today, 'yyyy-MM')}`}
       className="group block h-full drop-shadow-[0_1px_1px_rgba(31,29,26,0.10)] transition-[filter] hover:drop-shadow-[0_4px_8px_rgba(31,29,26,0.10)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
     >
-      <div className="receipt-edge flex h-full flex-col bg-white px-6 pb-8 pt-6">
+      <div className="receipt-edge flex h-full flex-col bg-surface px-6 pb-8 pt-6">
         <div className="flex items-center justify-between text-sm">
           <p className="text-slate-500">이번 달 예정 금액</p>
           <p className="text-slate-400">{format(today, 'yyyy.MM')}</p>
@@ -95,7 +95,7 @@ function MiniCalendar() {
   const gridDays = eachDayOfInterval({ start: gridStart, end: gridEnd })
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="rounded-2xl border border-slate-200 bg-surface p-6">
       <h2 className="text-base font-semibold text-slate-900">
         {year}년 {month}월
       </h2>
@@ -115,7 +115,7 @@ function MiniCalendar() {
               <span
                 className={
                   isToday(day)
-                    ? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand font-medium text-white'
+                    ? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand font-medium text-on-brand'
                     : inCurrentMonth
                       ? 'flex h-6 w-6 items-center justify-center text-slate-700'
                       : 'flex h-6 w-6 items-center justify-center text-slate-300'
@@ -151,7 +151,7 @@ export function DashboardPage() {
         </div>
         <Link
           to="/items/new"
-          className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-4 text-sm font-medium text-white transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.98]"
+          className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.98]"
         >
           <PlusIcon width={16} height={16} />
           새 항목 추가
@@ -178,7 +178,7 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">다가오는 일정</h2>
             <Link

@@ -75,7 +75,7 @@ export function ItemDetailPage() {
             </span>
             <div>
               <h2 className="text-lg font-semibold">{item.title}</h2>
-              <p className="mt-0.5 text-sm text-slate-300">
+              <p className="mt-0.5 text-sm text-white/75">
                 {subtitle}
                 {item.is_cancelled && (
                   <span className="ml-2 text-xs text-emerald-300">해지 완료</span>
@@ -89,7 +89,7 @@ export function ItemDetailPage() {
             >
               {formatDday(item.days_until_expiry)}
             </p>
-            <p className="mt-2 flex items-center justify-end gap-1.5 text-xs text-slate-400">
+            <p className="mt-2 flex items-center justify-end gap-1.5 text-xs text-white/60">
               <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT_STYLES[item.status]}`} />
               {STATUS_LABELS[item.status]}
             </p>
@@ -98,22 +98,22 @@ export function ItemDetailPage() {
 
         <div className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
           <div>
-            <p className="text-xs text-slate-400">다음 결제</p>
+            <p className="text-xs text-white/60">다음 결제</p>
             <p className="mt-1 text-sm font-semibold">{formatDots(item.expiry_date)}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-400">예정 금액</p>
+            <p className="text-xs text-white/60">예정 금액</p>
             <p className="mt-1 text-sm font-semibold">{formatAmount(item.amount)}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-400">알림</p>
+            <p className="text-xs text-white/60">알림</p>
             <p className="mt-1 text-sm font-semibold">{notifyLabel(item.notify_days_before)}</p>
           </div>
         </div>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">계약 정보</h2>
           <dl className="mt-4 flex flex-col gap-4 text-sm">
             <div className="flex items-center justify-between">
@@ -154,7 +154,7 @@ export function ItemDetailPage() {
           </dl>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">메모</h2>
           <p className="mt-4 whitespace-pre-wrap text-sm text-slate-700">
             {item.memo || <span className="text-slate-400">등록된 메모가 없습니다.</span>}
@@ -185,7 +185,7 @@ export function ItemDetailPage() {
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
                   item.is_cancelled
                     ? 'border border-slate-200 text-slate-700 hover:bg-slate-50'
-                    : 'bg-brand text-white hover:bg-brand-hover'
+                    : 'bg-brand text-on-brand hover:bg-brand-hover'
                 }`}
               >
                 {item.is_cancelled ? '해지 완료 취소' : '해지 완료'}

@@ -19,14 +19,14 @@ export function Modal({ onClose, children }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_24px_rgba(31,29,26,0.08)]"
+        className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-6 shadow-[0_8px_24px_rgba(31,29,26,0.08)]"
       >
         {children}
       </div>

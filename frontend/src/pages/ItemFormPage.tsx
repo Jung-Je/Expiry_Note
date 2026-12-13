@@ -40,7 +40,7 @@ function ItemCreatedModal({ item, onClose }: { item: ExpiryItem; onClose: () => 
           </Link>
           <Link
             to="/"
-            className="flex-1 rounded-lg bg-brand px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+            className="flex-1 rounded-lg bg-brand px-4 py-2 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover"
           >
             대시보드로
           </Link>
@@ -143,7 +143,7 @@ export function ItemFormPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <form
-          className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6"
+          className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-surface p-6"
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
@@ -271,7 +271,7 @@ export function ItemFormPage() {
                         className={`h-9 rounded-lg border px-4 text-sm font-medium transition-colors ${
                           isSelected
                             ? 'border-brand bg-brand-light text-brand'
-                            : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900'
+                            : 'border-slate-200 bg-surface text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         {preset.label}
@@ -312,14 +312,14 @@ export function ItemFormPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               {isEdit ? '저장' : '저장하고 알림 받기'}
             </button>
           </div>
         </form>
 
-        <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="h-fit rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">빠르게 등록하는 방법</h2>
           <ol className="mt-4 flex flex-col gap-3 text-sm text-slate-600">
             {['서비스 이름을 입력하세요.', '결제일 또는 만료일을 선택하세요.', '원하는 알림 시점을 설정하세요.'].map(

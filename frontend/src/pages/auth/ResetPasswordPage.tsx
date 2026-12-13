@@ -102,7 +102,7 @@ export function ResetPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+            className="rounded-lg bg-brand py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
           >
             비밀번호 재설정
           </button>

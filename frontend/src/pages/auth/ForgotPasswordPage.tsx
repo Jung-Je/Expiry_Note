@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-lg bg-brand py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               재설정 링크 보내기
             </button>

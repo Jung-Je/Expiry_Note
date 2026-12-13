@@ -117,7 +117,7 @@ function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => voi
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           저장
         </button>

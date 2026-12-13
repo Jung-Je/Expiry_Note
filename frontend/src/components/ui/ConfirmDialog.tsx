@@ -42,7 +42,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={isConfirming}
-            className="h-10 flex-1 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+            className="h-10 flex-1 rounded-lg bg-danger px-4 text-sm font-medium text-white transition-colors hover:bg-danger-hover disabled:opacity-50"
           >
             {confirmLabel}
           </button>

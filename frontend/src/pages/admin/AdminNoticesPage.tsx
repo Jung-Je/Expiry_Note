@@ -12,7 +12,7 @@ const MESSAGE_MAX_LENGTH = 500
 const AUDIENCE_VALUES: NoticeAudience[] = ['all', 'free', 'basic', 'pro']
 
 const inputClass =
-  'rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand'
+  'rounded-lg border border-slate-200 bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand'
 
 export function AdminNoticesPage() {
   const [title, setTitle] = useState('')
@@ -55,7 +55,7 @@ export function AdminNoticesPage() {
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <section className="rounded-2xl border border-slate-200 bg-surface p-6">
           <h2 className="text-base font-semibold text-slate-900">새 공지</h2>
 
           <div className="mt-4 flex flex-col gap-4">
@@ -118,14 +118,14 @@ export function AdminNoticesPage() {
               type="button"
               disabled={!canSend || isPending}
               onClick={() => setIsConfirming(true)}
-              className="self-start rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+              className="self-start rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               공지 보내기
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <section className="rounded-2xl border border-slate-200 bg-surface p-6">
           <div className="flex items-baseline justify-between">
             <h2 className="text-base font-semibold text-slate-900">보낸 공지</h2>
             <span className="text-xs text-slate-400">최근 20건</span>

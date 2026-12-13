@@ -150,13 +150,13 @@ export function AppLayout() {
     <div className="flex min-h-screen">
       {isMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
           onClick={closeMenu}
           aria-hidden="true"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white p-4 text-slate-700 transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-surface p-4 text-slate-700 transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           isCollapsed ? 'lg:w-16 lg:px-2' : 'lg:w-60'
         } ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -240,7 +240,7 @@ export function AppLayout() {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col bg-slate-50">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 lg:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-surface px-4 text-slate-900 lg:hidden">
           <button
             type="button"
             onClick={() => setIsMenuOpen(true)}
@@ -257,7 +257,7 @@ export function AppLayout() {
           >
             <BellIcon width={22} height={22} />
             {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 h-4.5 min-w-4.5 rounded-full bg-red-600 px-1 text-center text-[11px] font-medium leading-4.5 text-white">
+              <span className="absolute -right-1 -top-1 h-4.5 min-w-4.5 rounded-full bg-danger px-1 text-center text-[11px] font-medium leading-4.5 text-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
