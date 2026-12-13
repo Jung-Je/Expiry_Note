@@ -18,7 +18,7 @@ const PLAN_OPTIONS: { value: AdminPlan; description: string }[] = [
 const PLAN_BADGE_STYLES: Record<AdminPlan, string> = {
   free: 'bg-slate-100 text-slate-600',
   basic: 'bg-brand-light text-brand',
-  pro: 'bg-sidebar text-white',
+  pro: 'bg-panel text-white',
 }
 
 function GrantPlanModal({ user, onClose }: { user: AdminUser; onClose: () => void }) {

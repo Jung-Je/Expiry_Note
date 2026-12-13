@@ -22,9 +22,10 @@
   --color-slate-900: #1f1d1a;
   --color-slate-950: #151412;
 
-  /* 사이드바: 따뜻한 먹색 */
-  --color-sidebar: #1b1a17;
-  --color-sidebar-active: #2b2925;
+  /* 먹색 면: 항목 상세 요약 카드·유료 요금제 카드처럼 내용을 강조할 때만 작게 쓴다.
+   * 사이드바·로그인 배경 같은 넓은 면은 밝게 둔다(넓은 어두운 면 위 밝은 글자는 난시가 있으면
+   * 번져 보이고, 밝은 본문과 오가며 눈이 쉽게 피로해진다). */
+  --color-panel: #1b1a17;
 
   /* 강조색: 장부 잉크 같은 짙은 파랑. 주요 버튼, 선택, 핵심 숫자 하나에만 쓴다. */
   --color-brand: #2f4fa3;
@@ -32,6 +33,7 @@
   --color-brand-light: #e8ecf6;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -64,4 +66,95 @@
   --tooth: 7px;
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%;
+}
+
+/* 인증 화면 애니메이션.
+ * 첫 등장(탭을 연 뒤 한 번): 탁상 달력이 살짝 기울며 내려앉고, 어제 날짜 한 장이 위로
+ * 넘어가 떨어져 나간다. 오른쪽 카드는 짧게(260ms) 떠올라 입력을 막지 않는다.
+ * 로그인 ↔ 회원가입: 카드 한 장이 세로축으로 뒤집힌다(앞면 로그인, 뒷면 회원가입). */
+.auth-calendar-enter {
+  animation: auth-calendar-enter 520ms var(--ease-out) 80ms both;
+}
+
+.auth-calendar-sheet {
+  transform-origin: top center;
+  backface-visibility: hidden;
+  pointer-events: none;
+  animation: auth-calendar-tear 640ms var(--ease-in-out) 700ms both;
+}
+
+.auth-card-enter {
+  animation: auth-rise 260ms var(--ease-out) both;
+}
+
+.auth-flip-card {
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-in-out);
+}
+.auth-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+/* 두 면은 같은 칸에 겹쳐 더 긴 쪽(회원가입)에 높이를 맞춘다. 카드가 보이는 넓은 화면에선
+ * 짧은 쪽을 카드 가운데에, 카드 없이 흰 바탕인 좁은 화면에선 위쪽에 붙인다. */
+.auth-flip-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  backface-visibility: hidden;
+}
+@media (width >= 64rem) {
+  .auth-flip-face {
+    justify-content: center;
+  }
+}
+.auth-flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes auth-calendar-enter {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    rotate: 0deg;
+  }
+}
+
+/* 종이는 넘어가는 동안 불투명하게 두고(겹쳐 비치면 23·24가 뒤섞여 보인다),
+ * 거의 다 넘어간 끝에서만 사라진다. */
+@keyframes auth-calendar-tear {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotateX(100deg) translateY(-12px);
+  }
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 움직임 줄이기: 위치·회전은 빼고 나타나기만 남긴다. 넘어가는 장은 보이지 않고,
+ * 로그인 ↔ 회원가입은 뒤집지 않고 바로 바뀐다. */
+@media (prefers-reduced-motion: reduce) {
+  .auth-calendar-enter,
+  .auth-card-enter {
+    animation-name: auth-fade;
+  }
+  .auth-calendar-sheet {
+    display: none;
+  }
+  .auth-flip-card {
+    transition: none;
+  }
 }

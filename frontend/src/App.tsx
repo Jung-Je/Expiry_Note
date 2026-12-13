@@ -17,7 +17,7 @@ import { ItemDetailPage } from './pages/ItemDetailPage'
 import { ItemFormPage } from './pages/ItemFormPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { KakaoCallbackPage } from './pages/auth/KakaoCallbackPage'
-import { LoginPage } from './pages/auth/LoginPage'
+import { AuthFlipPage } from './pages/auth/AuthFlipPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage'
 import { BillingFailPage } from './pages/billing/BillingFailPage'
@@ -26,7 +26,6 @@ import { ItemsPage } from './pages/ItemsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { SchedulePage } from './pages/SchedulePage'
 import { SettingsPage } from './pages/SettingsPage'
-import { SignupPage } from './pages/auth/SignupPage'
 import { StatsPage } from './pages/StatsPage'
 
 const queryClient = new QueryClient()
@@ -37,8 +36,9 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
+            {/* 로그인·회원가입은 카드 한 장의 앞뒤라 같은 화면을 쓴다(주소가 바뀌면 카드가 뒤집힘). */}
+            <Route path="/login" element={<AuthFlipPage />} />
+            <Route path="/signup" element={<AuthFlipPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />

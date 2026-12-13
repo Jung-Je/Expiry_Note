@@ -587,7 +587,7 @@ function PricingTab() {
               key={card.key}
               className={
                 isDark
-                  ? `rounded-2xl border bg-sidebar p-6 ${isCurrent ? 'border-white/40' : 'border-transparent'}`
+                  ? `rounded-2xl border bg-panel p-6 ${isCurrent ? 'border-white/40' : 'border-transparent'}`
                   : 'rounded-2xl border border-slate-200 bg-white p-6'
               }
             >
