@@ -100,6 +100,7 @@ export function ItemFormPage() {
   const notifyDaysBefore = useWatch({ control, name: 'notify_days_before' })
   const expiryDate = useWatch({ control, name: 'expiry_date' })
   const contractEndDate = useWatch({ control, name: 'contract_end_date' })
+  const billingCycle = useWatch({ control, name: 'billing_cycle' })
   // 약정이 이미 끝났고 결제만 이어지는 구독도 있어서 막지는 않고 알려만 준다.
   // 둘 다 정상 범위일 때만 비교한다(YYYY-MM-DD는 문자열 비교로 순서가 맞는다).
   const isContractEndBeforeExpiry =
@@ -180,13 +181,24 @@ export function ItemFormPage() {
               <label className={labelStyle} htmlFor="billing_cycle">
                 결제 주기
               </label>
-              <select id="billing_cycle" className={inputStyle} {...register('billing_cycle')}>
+              <select
+                id="billing_cycle"
+                className={inputStyle}
+                aria-describedby={billingCycle === 'one_time' ? undefined : 'billing_cycle-hint'}
+                {...register('billing_cycle')}
+              >
                 {BILLING_CYCLE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
+              {/* 백엔드(apps/items/services/recurring.py)가 결제일 다음 날 다음 주기로 넘긴다. */}
+              {billingCycle !== 'one_time' && (
+                <p id="billing_cycle-hint" className="text-xs text-slate-500">
+                  결제일이 지나면 다음 결제일로 자동으로 넘어가요.
+                </p>
+              )}
             </div>
           </div>
 

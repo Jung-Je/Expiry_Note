@@ -41,7 +41,7 @@ def test_run_command_closes_old_db_connections_after_running():
     mock_close.assert_called_once()
 
 
-def test_runscheduler_registers_all_three_jobs():
+def test_runscheduler_registers_all_jobs():
     with patch(
         "apps.core.management.commands.runscheduler.BlockingScheduler"
     ) as mock_scheduler_cls:
@@ -54,5 +54,10 @@ def test_runscheduler_registers_all_three_jobs():
         call_command("runscheduler")
 
     job_ids = {call.kwargs["id"] for call in mock_scheduler.add_job.call_args_list}
-    assert job_ids == {"renew_subscriptions", "generate_notifications", "flushexpiredtokens"}
+    assert job_ids == {
+        "advance_billing_dates",
+        "renew_subscriptions",
+        "generate_notifications",
+        "flushexpiredtokens",
+    }
     mock_scheduler.start.assert_called_once()

@@ -41,6 +41,7 @@ scripts/dev.sh              # 백엔드+프론트 개발 서버를 한 번에 �
   - `calendar/` — 월별 일정 조회 (날짜별로 그룹핑)
   - `stats/` — 등록 항목 요약, 유형별/상태별 집계, 월별 결제 금액(6개월치)
   - `notify_days_before` 필드로 항목별 알림 시점 설정
+  - **결제일 자동 넘김**(2026-12): 매월/매년 항목은 결제일 다음 날 다음 결제일로 넘어감(`services/recurring.py`, `manage.py advance_billing_dates`, 스케줄러 매일 00:05). 넘기지 않으면 매달 결제하는 구독도 결제일 다음 날부터 "만료됨"이 되고 다음 결제 알림이 안 생겼음. 31일 결제가 2월에 28일로 당겨져도 3월엔 31일로 돌아오도록 원래 결제일을 `billing_day`에 따로 저장(사용자가 날짜를 실제로 바꿀 때만 다시 맞춤). 해지 완료·1회성 항목은 넘기지 않음
   - `billing_cycle`(1회성/매월/매년), `contract_end_date`(약정 종료일, 선택), `cancel_url`(공식 해지 링크, 선택), `is_cancelled`(해지 완료 여부) — 피그마 상세 화면에 맞춰 추가한 필드. `is_cancelled=True`인 항목은 `generate_due_notifications`가 건너뛰어서 해지 완료해도 만료 전 알림이 계속 오는 일은 없음
 - **`apps/notifications`** — 알림
   - 인앱 알림 목록/읽음 처리(`GET /`, `POST /{id}/read/`, `POST /read-all/`)
@@ -71,7 +72,7 @@ scripts/dev.sh              # 백엔드+프론트 개발 서버를 한 번에 �
 
 ### 알림 생성/토큰 정리/구독 갱신 스케줄러
 
-배포 플랫폼이 아직 정해지지 않아 시스템 cron에 의존하는 대신, `apps/core/management/commands/runscheduler.py`가 [APScheduler](https://apscheduler.readthedocs.io/)로 `renew_subscriptions`(매일 08:00)·`generate_notifications`(매일 09:00)·`flushexpiredtokens`(매주 월요일 03:00)를 프로세스 안에서 직접 스케줄링합니다 — `runserver`와는 별개의 독립 프로세스로 띄우면 되고, Docker 별도 서비스든 systemd든 `nohup ... &`든 배포 플랫폼과 무관하게 동일하게 동작합니다. 나중에 배포 플랫폼이 자체 cron 기능을 제공하면 이 워커 대신 그걸 써도 됩니다(관리 명령어 자체는 그대로 재사용).
+배포 플랫폼이 아직 정해지지 않아 시스템 cron에 의존하는 대신, `apps/core/management/commands/runscheduler.py`가 [APScheduler](https://apscheduler.readthedocs.io/)로 `advance_billing_dates`(매일 00:05)·`renew_subscriptions`(매일 08:00)·`generate_notifications`(매일 09:00)·`flushexpiredtokens`(매주 월요일 03:00)를 프로세스 안에서 직접 스케줄링합니다 — `runserver`와는 별개의 독립 프로세스로 띄우면 되고, Docker 별도 서비스든 systemd든 `nohup ... &`든 배포 플랫폼과 무관하게 동일하게 동작합니다. 나중에 배포 플랫폼이 자체 cron 기능을 제공하면 이 워커 대신 그걸 써도 됩니다(관리 명령어 자체는 그대로 재사용).
 
 **아직 안 한 것**: 실제 푸시 발송(FCM/APNs)은 모바일 스택이 정해져야 시작 가능. `runscheduler`가 실제 프로덕션에서 잘 도는지는 배포 이후에나 확인 가능(로컬에서 기동/정상 시작 로그까지만 확인함).
 

@@ -125,15 +125,16 @@ uv run ruff format .                       # 포맷팅
 
 ## 알림 생성/토큰 정리/구독 갱신 스케줄러
 
-`generate_notifications`(만료 임박 알림 생성), `flushexpiredtokens`(만료된 JWT 블랙리스트 정리), `renew_subscriptions`(오늘이 결제 예정일인 유료 구독 갱신 청구)는 원래 cron 같은 외부 스케줄러로 주기적으로 돌리는 걸 전제로 만든 관리 명령어입니다. 배포 플랫폼이 아직 정해지지 않아 시스템 cron에 의존하는 대신, `apps/core/management/commands/runscheduler.py`가 [APScheduler](https://apscheduler.readthedocs.io/)로 이 셋을 프로세스 안에서 직접 스케줄링합니다(`renew_subscriptions` 매일 08:00, `generate_notifications` 매일 09:00, `flushexpiredtokens` 매주 월요일 03:00, 모두 `TIME_ZONE` 기준).
+`advance_billing_dates`(결제일이 지난 매월/매년 항목을 다음 결제일로 넘김), `generate_notifications`(만료 임박 알림 생성), `flushexpiredtokens`(만료된 JWT 블랙리스트 정리), `renew_subscriptions`(오늘이 결제 예정일인 유료 구독 갱신 청구)는 원래 cron 같은 외부 스케줄러로 주기적으로 돌리는 걸 전제로 만든 관리 명령어입니다. 배포 플랫폼이 아직 정해지지 않아 시스템 cron에 의존하는 대신, `apps/core/management/commands/runscheduler.py`가 [APScheduler](https://apscheduler.readthedocs.io/)로 이 셋을 프로세스 안에서 직접 스케줄링합니다(`advance_billing_dates` 매일 00:05, `renew_subscriptions` 매일 08:00, `generate_notifications` 매일 09:00, `flushexpiredtokens` 매주 월요일 03:00, 모두 `TIME_ZONE` 기준).
 
 ```bash
 uv run python manage.py runscheduler   # 웹 서버(runserver)와는 별개의 독립 프로세스로 계속 띄워둠
 ```
 
 - **`runserver`(웹 프로세스)와 완전히 별개의 프로세스로 띄워야 합니다** — Docker Compose의 별도 서비스, systemd 유닛, Heroku/Render 같은 곳의 worker 프로세스, 그냥 서버에서 `nohup uv run python manage.py runscheduler &`로 띄워도 전부 동일하게 동작합니다. 배포 플랫폼이 뭐로 정해지든 그대로 씁니다.
-- 실제로 배포할 플랫폼이 자체 cron 기능(예: k8s CronJob, 클라우드 스케줄러)을 제공한다면, 이 워커를 안 띄우고 대신 `generate_notifications`/`flushexpiredtokens`/`renew_subscriptions`를 그 기능으로 직접 스케줄링해도 됩니다 — 관리 명령어 자체는 그대로 재사용됩니다.
+- 실제로 배포할 플랫폼이 자체 cron 기능(예: k8s CronJob, 클라우드 스케줄러)을 제공한다면, 이 워커를 안 띄우고 대신 `advance_billing_dates`/`generate_notifications`/`flushexpiredtokens`/`renew_subscriptions`를 그 기능으로 직접 스케줄링해도 됩니다 — 관리 명령어 자체는 그대로 재사용됩니다.
 - `generate_notifications`는 여러 번 실행해도 항목+만료일 조합으로 중복 알림이 생성되지 않습니다(`Notification`의 `unique_together`).
+- `advance_billing_dates`도 같은 날 여러 번 실행해도 결과가 같습니다. 결제일 당일까지는 그대로 두고 다음 날 넘기며, 스케줄러가 멈춰 있었다면 다음에 돌 때 오늘 이후 첫 결제일까지 한 번에 넘깁니다.
 - `renew_subscriptions`는 매일 실행해도 오늘이 결제 예정일(`current_period_end`)인 구독만 청구합니다. 결제가 실패하면 카드 정보(`billing_key`)는 남겨두고 바로 무료 플랜으로 내립니다 — 자세한 내용은 아래 "결제/구독" 절 참고.
 
 ## 결제/구독 (`apps/billing`)
