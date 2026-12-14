@@ -116,7 +116,10 @@ export function StatsPage() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-surface p-6">
-          <h2 className="text-base font-semibold text-slate-900">카테고리별 지출</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-base font-semibold text-slate-900">카테고리별 지출</h2>
+            <span className="text-xs text-slate-500">이번 달부터 6개월</span>
+          </div>
           {categoryBreakdown.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">결제 금액이 등록된 항목이 없습니다.</p>
           ) : (

@@ -7,7 +7,7 @@ import {
   categoryLabel,
   NOTIFY_DAYS_PRESETS,
   STATUS_DOT_STYLES,
-  STATUS_LABELS,
+  statusLabel,
 } from '../features/items/constants'
 import { formatAmount, formatDday } from '../features/items/format'
 import { useDeleteItemMutation, useItemQuery, useSetItemCancelledMutation } from '../features/items/hooks'
@@ -91,7 +91,7 @@ export function ItemDetailPage() {
             </p>
             <p className="mt-2 flex items-center justify-end gap-1.5 text-xs text-white/60">
               <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT_STYLES[item.status]}`} />
-              {STATUS_LABELS[item.status]}
+              {statusLabel(item)}
             </p>
           </div>
         </div>

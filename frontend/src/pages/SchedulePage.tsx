@@ -163,7 +163,7 @@ function ScheduleDetailDrawer({ item, onClose }: { item: ExpiryItem; onClose: ()
 
       <div className="mt-6 flex items-center justify-between">
         <p className="text-base font-medium text-slate-900">{item.title}</p>
-        <StatusDday status={item.status} daysUntilExpiry={item.days_until_expiry} />
+        <StatusDday status={item.status} isPaid={item.is_paid} daysUntilExpiry={item.days_until_expiry} />
       </div>
 
       <dl className="mt-4 flex flex-col gap-3 text-sm">
@@ -358,7 +358,7 @@ export function SchedulePage() {
                     </div>
                     <ul className="mt-1 flex flex-col gap-0.5">
                       {dayItems.map((item) => (
-                        <li key={item.id}>
+                        <li key={`${item.id}-${item.expiry_date}`}>
                           <button
                             type="button"
                             onClick={() => setSelectedItem(item)}
@@ -386,7 +386,7 @@ export function SchedulePage() {
               </p>
             )}
             {monthItems.map((item) => (
-              <li key={item.id}>
+              <li key={`${item.id}-${item.expiry_date}`}>
                 <button
                   type="button"
                   onClick={() => setSelectedItem(item)}
@@ -394,7 +394,7 @@ export function SchedulePage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-medium text-slate-900">{item.title}</p>
-                    <StatusDday status={item.status} daysUntilExpiry={item.days_until_expiry} />
+                    <StatusDday status={item.status} isPaid={item.is_paid} daysUntilExpiry={item.days_until_expiry} />
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">{item.expiry_date}</p>
                 </button>

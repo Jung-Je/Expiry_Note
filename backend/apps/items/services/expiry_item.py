@@ -14,6 +14,13 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from apps.items.models import UPCOMING_WITHIN_DAYS, URGENT_WITHIN_DAYS, ExpiryItem
+from apps.items.models.expiry_item import MAX_DATE_YEAR, MIN_DATE_YEAR
+from apps.items.services.dates import add_months
+from apps.items.services.occurrences import (
+    occurrences_between,
+    occurring_between,
+    with_payments,
+)
 
 
 def _parse_date(value: str) -> date_type | None:
@@ -23,6 +30,15 @@ def _parse_date(value: str) -> date_type | None:
         return parse_date(value)
     except ValueError:
         return None
+
+
+def parse_month(value: str | None) -> date_type | None:
+    """`YYYY-MM`을 그 달 1일로. 형식이 틀리거나 항목 날짜로 받는 연도 범위 밖이면
+    None(필터 무시) — 9999-12 같은 값으로 다음 달(10000년)을 계산하다 500이 나지 않게."""
+    month_start = _parse_date(f"{value}-01") if value else None
+    if month_start is None or not MIN_DATE_YEAR <= month_start.year <= MAX_DATE_YEAR:
+        return None
+    return month_start
 
 
 def filter_items(
@@ -50,13 +66,22 @@ def filter_items(
 
     if month:
         # "YYYY-MM" — 대시보드 "이번 달 예정 금액" 카드가 합산한 항목을 목록
-        # 화면에서 그대로 보여주기 위한 필터(services/stats.py의 월별 합계와
-        # 같은 기준: expiry_date가 그 달에 속하는 항목).
-        month_start = _parse_date(f"{month}-01")
+        # 화면에서 그대로 보여주기 위한 필터. services/stats.py의 월별 합계와 같은
+        # 기준: 그 달에 결제(만료)가 일어나는 항목 — 매월/매년 항목은 다음 결제일이
+        # 다른 달이어도 그 달에 결제가 있으면 포함한다(services/occurrences.py).
+        # 목록 화면에 그 달의 결제일로 보여주는 건 뷰가 `place_in_month`로 한다.
+        month_start = parse_month(month)
         if month_start:
-            queryset = queryset.filter(
-                expiry_date__year=month_start.year, expiry_date__month=month_start.month
+            month_end = add_months(month_start, 1)
+            candidates = with_payments(
+                queryset.filter(occurring_between(month_start, month_end)).distinct(),
+                month_start,
+                month_end,
             )
+            matching_ids = [
+                item.id for item in candidates if occurrences_between(item, month_start, month_end)
+            ]
+            queryset = queryset.filter(id__in=matching_ids)
 
     if status:
         today = timezone.localdate()

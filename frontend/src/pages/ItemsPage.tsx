@@ -144,7 +144,7 @@ export function ItemsPage() {
             </div>
             <ul className="mt-2 flex flex-col divide-y divide-slate-100">
               {visibleItems.map((item) => (
-                <li key={item.id}>
+                <li key={`${item.id}-${item.expiry_date}`}>
                   <ItemListRow item={item} />
                 </li>
               ))}

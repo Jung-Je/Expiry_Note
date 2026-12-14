@@ -195,7 +195,7 @@ export function DashboardPage() {
           ) : urgentItems && urgentItems.length > 0 ? (
             <ul className="mt-3 flex flex-col divide-y divide-slate-100">
               {urgentItems.map((item) => (
-                <li key={item.id}>
+                <li key={`${item.id}-${item.expiry_date}`}>
                   <ItemListRow item={item} />
                 </li>
               ))}

@@ -107,3 +107,42 @@ class TestGenerateDueNotifications:
 
         assert Notification.objects.get(item=subscription).type == Notification.Type.PAYMENT
         assert Notification.objects.get(item=contract).type == Notification.Type.EXPIRY
+
+
+class TestCatchUpWithinNotifyWindow:
+    """알림 시점이 '되는 날'을 놓쳐도, 남은 날이 알림 시점 이하면 한 번 만든다."""
+
+    @pytest.mark.django_db
+    def test_creates_when_inside_window_but_past_exact_day(self, user):
+        # 7일 전 알림인데 5일 남은 시점에 처음 돈 경우(스케줄러 정지·뒤늦은 등록 등).
+        _make_item(user, days_from_today=5, notify_days_before=7)
+
+        created = generate_due_notifications(today=TODAY)
+
+        assert len(created) == 1
+        assert "5일 남았습니다" in created[0].message
+
+    @pytest.mark.django_db
+    def test_only_once_per_date_while_inside_window(self, user):
+        _make_item(user, days_from_today=7, notify_days_before=7)
+
+        generate_due_notifications(today=TODAY)
+        generate_due_notifications(today=TODAY + timedelta(days=1))
+        generate_due_notifications(today=TODAY + timedelta(days=3))
+
+        assert Notification.objects.count() == 1
+
+    @pytest.mark.django_db
+    def test_monthly_item_with_notify_longer_than_february(self, user):
+        # 30일 전 알림인 매월 구독이 1/31 → 2/28로 넘어간 다음 날(2/1): 27일 남아도 알림이 생긴다.
+        item = ExpiryItem.objects.create(
+            user=user,
+            title="구독",
+            expiry_date=date(2027, 2, 28),
+            billing_cycle=ExpiryItem.BillingCycle.MONTHLY,
+            notify_days_before=30,
+        )
+
+        created = generate_due_notifications(today=date(2027, 2, 1))
+
+        assert [(n.item_id, n.for_date) for n in created] == [(item.id, date(2027, 2, 28))]
