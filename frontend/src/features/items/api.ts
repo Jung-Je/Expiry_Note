@@ -18,6 +18,8 @@ export interface ExpiryItem {
   is_cancelled: boolean
   days_until_expiry: number
   status: ItemStatus
+  /** 이미 지난 반복(매월/매년) 결제 — "만료됨" 대신 "결제됨"으로 보인다(백엔드 ExpiryItem.is_paid). */
+  is_paid: boolean
   created_at: string
   updated_at: string
 }

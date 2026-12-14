@@ -35,6 +35,11 @@ export const STATUS_DOT_STYLES: Record<ItemStatus, string> = {
   normal: 'bg-emerald-600',
 }
 
+/** 상태 이름. 지난 반복 결제는 끝난 게 아니라 낸 것이라 "만료됨" 대신 "결제됨"으로 보인다. */
+export function statusLabel(item: { status: ItemStatus; is_paid: boolean }): string {
+  return item.is_paid ? '결제됨' : STATUS_LABELS[item.status]
+}
+
 export function categoryLabel(category: ItemCategory): string {
   return CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? category
 }

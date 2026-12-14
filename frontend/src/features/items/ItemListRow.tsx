@@ -30,7 +30,7 @@ export function ItemListRow({ item }: { item: ExpiryItem }) {
       <span className="shrink-0 text-right text-sm text-slate-700 sm:w-24">
         {formatAmount(item.amount)}
       </span>
-      <StatusDday status={item.status} daysUntilExpiry={item.days_until_expiry} />
+      <StatusDday status={item.status} isPaid={item.is_paid} daysUntilExpiry={item.days_until_expiry} />
     </Link>
   )
 }
