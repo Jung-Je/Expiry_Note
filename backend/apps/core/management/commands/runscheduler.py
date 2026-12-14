@@ -12,15 +12,49 @@ Heroku/Render 같은 곳의 worker 프로세스, 그냥 서버에서 `nohup ... 
 """
 
 import logging
+import time
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
-from django.db import close_old_connections
+from django.db import close_old_connections, connection
+from django.db.migrations.executor import MigrationExecutor
 
 logger = logging.getLogger(__name__)
+
+# 시작할 때 한 번 돌리는 잡(순서대로) — 여러 번 돌려도 결과가 같은 것만.
+STARTUP_CATCH_UP = ("advance_billing_dates", "generate_notifications")
+
+# 배포 때 backend 컨테이너가 migrate하는 동안 기다리는 최대 시간(초)과 확인 간격.
+MIGRATION_WAIT_SECONDS = 300
+MIGRATION_POLL_SECONDS = 5
+
+
+def _has_pending_migrations() -> bool:
+    try:
+        executor = MigrationExecutor(connection)
+        return bool(executor.migration_plan(executor.loader.graph.leaf_nodes()))
+    except Exception:
+        logger.exception("could not check migrations")
+        return True
+    finally:
+        close_old_connections()
+
+
+def _wait_for_migrations(*, timeout: float = MIGRATION_WAIT_SECONDS) -> bool:
+    """적용 안 된 마이그레이션이 없어질 때까지 기다린다. 시간 안에 끝나면 True.
+
+    스케줄러는 migrate하지 않고(RUN_MIGRATIONS=false) backend와 동시에 뜨므로, 새 테이블이
+    생기기 전에 따라잡기를 돌리면 실패한다.
+    """
+    deadline = time.monotonic() + timeout
+    while _has_pending_migrations():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(MIGRATION_POLL_SECONDS)
+    return True
 
 
 def _run_command(name: str) -> None:
@@ -98,6 +132,16 @@ class Command(BaseCommand):
                 "flushexpiredtokens 매주 월요일 03:00. Ctrl+C로 종료."
             )
         )
+        # 시작할 때 한 번 따라잡는다 — 00:05에 이 프로세스가 꺼져 있었으면(배포·재시작)
+        # 다음 날까지 결제일이 넘어가지 않고 알림도 안 생긴다. 둘 다 여러 번 돌려도
+        # 결과가 같다. 결제를 청구하는 renew_subscriptions는 정해진 시각에만 돈다.
+        # 마이그레이션이 끝나기 전이면 기다리고, 끝내 안 끝나면 건너뛴다(정해진 시각엔 돈다).
+        if _wait_for_migrations():
+            for name in STARTUP_CATCH_UP:
+                _run_command(name)
+        else:
+            logger.warning("migrations still pending; skipped startup catch-up")
+
         try:
             scheduler.start()
         except (KeyboardInterrupt, SystemExit):
