@@ -7,6 +7,12 @@ from django.utils import timezone
 URGENT_WITHIN_DAYS = 7
 UPCOMING_WITHIN_DAYS = 30
 
+# 날짜로 받을 수 있는 연도 범위. 입력칸에서 연도를 잘못 친 값(0202년, 20266년 등)을
+# 걸러내고, 월 필터·달력 조회가 범위 밖 연도로 날짜 계산을 하다 실패하지 않게 막는다.
+# 프론트 폼(ItemFormPage.tsx)의 검증과 같은 값을 써야 한다.
+MIN_DATE_YEAR = 2000
+MAX_DATE_YEAR = 2100
+
 
 class ExpiryItem(models.Model):
     """계약, 구독, 보증 등 사용자가 등록한 만료 항목 하나."""
@@ -87,3 +93,22 @@ class ExpiryItem(models.Model):
         if days <= UPCOMING_WITHIN_DAYS:
             return self.Status.UPCOMING
         return self.Status.NORMAL
+
+    @property
+    def is_paid(self) -> bool:
+        """이미 낸 반복 결제인지 — 화면에서 "만료됨" 대신 "결제됨"으로 보이게 한다.
+
+        달력·"이번 달" 목록이 펼친 사본은 결제 기록에서 왔는지로 정해진다
+        (services/occurrences.py의 `shown_on`이 `shown_paid`를 붙임). 그 밖엔 다음
+        결제일로 넘기기 전(자정~00:05)의 지난 결제일인 매월/매년 항목이 해당한다.
+        해지한 항목의 다음 결제일은 일어나지 않는 결제라 아니다.
+        `status`는 그대로 "expired"(필터·통계 기준은 바꾸지 않는다).
+        """
+        shown_paid = getattr(self, "shown_paid", None)
+        if shown_paid is not None:
+            return shown_paid
+        return (
+            self.billing_cycle != self.BillingCycle.ONE_TIME
+            and not self.is_cancelled
+            and self.days_until_expiry < 0
+        )

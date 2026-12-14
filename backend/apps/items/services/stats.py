@@ -10,7 +10,8 @@ Python으로 끌어와 `Counter`로 세고, 월별 합계도 6개월을 한 달�
 - 카테고리별 개수/합계: `values("category").annotate(...)` 1번
 - 상태별 개수: `status`의 판정 기준(날짜 구간)을 그대로 `Q` 필터 조건으로
   옮겨 조건부 `Count`로 1번에 집계(전체 row를 끌어올 필요가 없어짐)
-- 월별 합계: `TruncMonth` + `annotate(...)`로 6개월 구간을 1번에 집계
+- 월별 합계: 금액 있는 항목만 1번 가져와 Python에서 합산(매월/매년 항목은 결제가
+  일어나는 달마다 더해야 해서 DB `TruncMonth` 집계로는 안 됨 — 2026-12 변경)
 - 총 개수: 1번
 총 4쿼리로 줄었다 — 19→4쿼리(4.8배), 항목 1,000개 기준 실행 시간은
 22.24ms→3.58ms(6.2배). 캐시 적중 시엔 쿼리 0회, 0.09ms(46.9배).
@@ -24,12 +25,12 @@ API 뷰(`views/stats.py`)만 캐시를 쓰고, 서비스 함수를 직접 호출
 from datetime import date, timedelta
 
 from django.core.cache import caches
-from django.db.models import Count, Q, QuerySet, Sum
-from django.db.models.functions import TruncMonth
+from django.db.models import Count, Q, QuerySet
 
 from apps.items.models import ExpiryItem
 from apps.items.models.expiry_item import UPCOMING_WITHIN_DAYS, URGENT_WITHIN_DAYS
 from apps.items.services.dates import add_months
+from apps.items.services.occurrences import occurrences, with_payments
 
 MONTHLY_AMOUNT_MONTHS_AHEAD = 6
 # 통계는 자주 안 바뀌는 대시보드성 데이터라 TTL을 짧게만 둬도 반복 조회
@@ -51,42 +52,61 @@ def invalidate_item_stats_cache(user_id: int, *, today: date | None = None) -> N
     caches["item_stats"].delete(_cache_key(user_id, today or date.today()))
 
 
-def _monthly_amounts(queryset: QuerySet[ExpiryItem], *, today: date) -> list[dict]:
-    """이번 달부터 6개월치 `amount` 합계를, 월별 group-by 1쿼리로 구한다."""
+def _amounts(queryset: QuerySet[ExpiryItem], *, today: date) -> tuple[list[dict], dict[str, int]]:
+    """이번 달부터 6개월치 `amount` 합계 — 달별, 그리고 카테고리별.
+
+    매월/매년 항목은 결제가 일어나는 달마다 금액을 더한다(services/occurrences.py) —
+    지난 결제는 결제 기록의 그때 금액으로, 앞으로의 결제는 지금 금액으로. 다음 결제일
+    하나로만 세면 넷플릭스 같은 구독이 6개월 중 한 달에만 잡히고, 결제일이 다음 달로
+    넘어가는 순간 이번 달 금액에서도 빠진다. 반복 주기를 펼쳐야 해서 DB 집계 대신
+    항목과 결제 기록을 2쿼리로 가져와 더한다.
+
+    카테고리별 합계도 같은 6개월치다 — 항목 금액을 그냥 더하면 매월 17,000원과 매년
+    120,000원이 같은 무게로 더해지고, 해지한 구독도 들어간다.
+    """
     this_month_start = today.replace(day=1)
     range_end = add_months(this_month_start, MONTHLY_AMOUNT_MONTHS_AHEAD)
 
-    rows = (
-        queryset.filter(expiry_date__gte=this_month_start, expiry_date__lt=range_end)
-        .annotate(month=TruncMonth("expiry_date"))
-        .values("month")
-        .annotate(total=Sum("amount"))
+    totals_by_month: dict[str, int] = {}
+    totals_by_category: dict[str, int] = {}
+    items = with_payments(
+        queryset.only(
+            "category", "expiry_date", "amount", "billing_cycle", "billing_day", "is_cancelled"
+        ),
+        this_month_start,
+        range_end,
     )
-    totals_by_month = {row["month"].strftime("%Y-%m"): row["total"] or 0 for row in rows}
+    for item in items:
+        for occurrence in occurrences(item, this_month_start, range_end):
+            if occurrence.charged and occurrence.amount is not None:
+                key = occurrence.on.strftime("%Y-%m")
+                totals_by_month[key] = totals_by_month.get(key, 0) + occurrence.amount
+                totals_by_category[item.category] = (
+                    totals_by_category.get(item.category, 0) + occurrence.amount
+                )
 
     months = []
     for offset in range(MONTHLY_AMOUNT_MONTHS_AHEAD):
         month_start = add_months(this_month_start, offset)
         key = month_start.strftime("%Y-%m")
         months.append({"month": key, "total_amount": totals_by_month.get(key, 0)})
-    return months
+    return months, totals_by_category
 
 
 def _compute_item_stats(user, *, today: date) -> dict:
     queryset = ExpiryItem.objects.filter(user=user)
 
-    category_rows = {
-        row["category"]: row
-        for row in queryset.values("category").annotate(
-            count=Count("id"), total_amount=Sum("amount")
-        )
+    monthly_amounts, amount_by_category = _amounts(queryset, today=today)
+    category_counts = {
+        row["category"]: row["count"]
+        for row in queryset.values("category").annotate(count=Count("id"))
     }
     by_category = [
         {
             "category": choice.value,
             "label": choice.label,
-            "count": category_rows.get(choice.value, {}).get("count", 0),
-            "total_amount": category_rows.get(choice.value, {}).get("total_amount") or 0,
+            "count": category_counts.get(choice.value, 0),
+            "total_amount": amount_by_category.get(choice.value, 0),
         }
         for choice in ExpiryItem.Category
     ]
@@ -121,7 +141,7 @@ def _compute_item_stats(user, *, today: date) -> dict:
         "expiring_soon_count": expiring_soon_count,
         "by_category": by_category,
         "by_status": by_status,
-        "monthly_amounts": _monthly_amounts(queryset, today=today),
+        "monthly_amounts": monthly_amounts,
     }
 
 
