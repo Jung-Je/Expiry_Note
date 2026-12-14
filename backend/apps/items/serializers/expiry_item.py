@@ -55,3 +55,16 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
         if value > MAX_NOTIFY_DAYS_BEFORE:
             raise serializers.ValidationError(f"{MAX_NOTIFY_DAYS_BEFORE} 이하로 입력하세요.")
         return value
+
+    def create(self, validated_data):
+        validated_data["billing_day"] = validated_data["expiry_date"].day
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        # 사용자가 결제일을 실제로 바꿨을 때만 기준 일을 다시 맞춘다. 수정 폼은 날짜를
+        # 늘 함께 보내므로, 2월에 28일로 당겨진 상태에서 메모만 고쳐도 31일 기준이
+        # 28일로 바뀌는 일을 막는다.
+        new_date = validated_data.get("expiry_date")
+        if new_date is not None and new_date != instance.expiry_date:
+            validated_data["billing_day"] = new_date.day
+        return super().update(instance, validated_data)

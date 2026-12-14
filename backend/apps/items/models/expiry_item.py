@@ -48,6 +48,10 @@ class ExpiryItem(models.Model):
     billing_cycle = models.CharField(
         max_length=20, choices=BillingCycle.choices, default=BillingCycle.ONE_TIME
     )
+    # 매월/매년 항목의 원래 결제일(일). 결제일이 지나 다음 주기로 넘길 때 기준이 된다 —
+    # 31일 결제가 2월에 28일로 당겨져도 3월엔 다시 31일로 돌아오게 하려고 따로 둔다.
+    # 사용자가 결제일을 바꿀 때만 그 날로 다시 맞춘다(serializers/expiry_item.py).
+    billing_day = models.PositiveSmallIntegerField(null=True, blank=True)
     # 계약/구독의 약정 종료일. expiry_date(다음 결제일·만료일)와 별개로,
     # 위약금 없이 해지 가능한 시점 등을 기록하고 싶을 때 쓰는 선택 필드.
     contract_end_date = models.DateField(null=True, blank=True)

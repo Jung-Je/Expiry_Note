@@ -1,4 +1,4 @@
-"""배포 플랫폼과 무관하게 알림 생성/토큰 정리/구독 갱신을 주기적으로
+"""배포 플랫폼과 무관하게 결제일 넘김/알림 생성/토큰 정리/구독 갱신을 주기적으로
 실행하는 워커.
 
 manage.py runserver(웹 프로세스)와는 별개로, 이 커맨드 하나를 독립된
@@ -40,12 +40,23 @@ def _run_command(name: str) -> None:
 
 class Command(BaseCommand):
     help = (
-        "generate_notifications/flushexpiredtokens/renew_subscriptions을 "
+        "advance_billing_dates/generate_notifications/flushexpiredtokens/renew_subscriptions을 "
         "주기적으로 실행하는 독립 워커 프로세스를 시작한다(Ctrl+C로 종료)."
     )
 
     def handle(self, *args, **options):
         scheduler = BlockingScheduler(timezone=settings.TIME_ZONE)
+
+        # 매일 자정 직후 — 결제일이 지난 매월/매년 항목을 다음 결제일로 넘긴다.
+        # 아침에 화면을 열었을 때 이미 "만료됨"이 아니라 다음 결제일로 보이고,
+        # 오전 9시 알림 생성도 넘긴 날짜 기준으로 돈다.
+        scheduler.add_job(
+            _run_command,
+            args=["advance_billing_dates"],
+            trigger=CronTrigger(hour=0, minute=5),
+            id="advance_billing_dates",
+            misfire_grace_time=3600,
+        )
 
         # 매일 오전 8시 — 오늘이 결제 예정일인 유료 구독을 갱신 청구한다.
         # generate_notifications보다 먼저 돌려서, 결제 실패로 무료 전환된
@@ -81,6 +92,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"스케줄러 시작 (timezone={settings.TIME_ZONE}) — "
+                "advance_billing_dates 매일 00:05, "
                 "renew_subscriptions 매일 08:00, "
                 "generate_notifications 매일 09:00, "
                 "flushexpiredtokens 매주 월요일 03:00. Ctrl+C로 종료."
