@@ -70,19 +70,18 @@ def _scheduled_between(item: ExpiryItem, start: date, end: date) -> list[date]:
     return found
 
 
-# 같은 주기인지 보려면 기간 앞뒤의 결제 기록도 필요하다(가장 긴 주기 = 1년).
-NEARBY_MONTHS = 12
+# 결제 기록은 기간 앞뒤 한 달씩 더 가져온다(같은 달인지 보는 데 넉넉하게).
+NEARBY_MONTHS = 1
 
 
-def same_period(item: ExpiryItem, a: date, b: date) -> bool:
-    """두 날짜가 한 주기 안에 드는지(같은 결제로 봐야 하는지). 1회성은 같은 날만."""
-    if a == b:
-        return True
-    if item.billing_cycle not in CYCLE_MONTHS:
-        return False
-    earlier, later = sorted((a, b))
-    step = CYCLE_MONTHS[item.billing_cycle]
-    return shift_months_keeping_day(earlier, step, preferred_day=earlier.day) > later
+def same_slot(a: date, b: date) -> bool:
+    """같은 결제 자리인지 — 같은 달에 매월·매년 결제는 한 번뿐이다.
+
+    결제일을 같은 달의 다른 날로 옮기면(3일에 내고 다음 결제를 20일로) 같은 결제로 본다.
+    "한 주기 안"처럼 기간으로 보면 결제일을 앞당기거나(11/25 → 12/5) 매월을 매년으로
+    바꿀 때 다음 실제 결제까지 숨겨서, 달(年月)로만 본다.
+    """
+    return (a.year, a.month) == (b.year, b.month)
 
 
 def _nearby(start: date, end: date) -> tuple[date, date]:
@@ -132,7 +131,11 @@ def occurrences(item: ExpiryItem, start: date, end: date) -> list[Occurrence]:
     for on in _scheduled_between(item, start, end):
         # 이미 낸 결제와 같은 주기면 그 결제다 — 결제일을 같은 달 안에서 옮겨도(3일에 내고
         # 다음 결제를 20일로) 한 달에 두 번 잡히지 않게.
-        if any(same_period(item, payment.paid_on, on) for payment in nearby):
+        if (
+            recurring
+            and not item.is_cancelled
+            and any(same_slot(payment.paid_on, on) for payment in nearby)
+        ):
             continue
         found[on] = Occurrence(
             on,

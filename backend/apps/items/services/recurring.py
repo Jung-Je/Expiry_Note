@@ -21,8 +21,7 @@ from datetime import date
 from django.utils import timezone
 
 from apps.items.models import BillingPayment, ExpiryItem
-from apps.items.services.dates import add_months
-from apps.items.services.occurrences import CYCLE_MONTHS, same_period, scheduled_on
+from apps.items.services.occurrences import CYCLE_MONTHS, scheduled_on
 from apps.items.services.stats import invalidate_item_stats_cache
 
 
@@ -45,21 +44,39 @@ def next_billing_date(item: ExpiryItem, *, today: date) -> date:
 
 
 def record_payments(item: ExpiryItem, dates) -> None:
-    """지나간 결제를 기록한다(같은 날짜는 한 번만)."""
+    """지나간 결제를 기록한다. 이미 결제가 기록된 달은 건너뛴다(한 달에 한 번)."""
+    dates = sorted(dates)
+    if not dates:
+        return
+    paid_months = {
+        (paid_on.year, paid_on.month)
+        for paid_on in item.payments.filter(paid_on__gte=dates[0].replace(day=1)).values_list(
+            "paid_on", flat=True
+        )
+    }
     BillingPayment.objects.bulk_create(
-        [BillingPayment(item=item, paid_on=on, amount=item.amount) for on in dates],
+        [
+            BillingPayment(item=item, paid_on=on, amount=item.amount)
+            for on in _unpaid_slots(dates, paid_months)
+        ],
         ignore_conflicts=True,
     )
 
 
-def _paid_in_same_period(item: ExpiryItem, on: date) -> bool:
-    """앞뒤 한 주기 안에 이미 결제 기록이 있는지 — 결제일을 같은 주기의 다른 날로 고쳤을 때
-    한 주기에 두 번 결제한 것처럼 되지 않게."""
-    near = item.payments.filter(
-        paid_on__gt=add_months(on, -CYCLE_MONTHS[item.billing_cycle]),
-        paid_on__lt=add_months(on, CYCLE_MONTHS[item.billing_cycle]),
-    ).values_list("paid_on", flat=True)
-    return any(same_period(item, paid_on, on) for paid_on in near)
+def _paid_in_same_slot(item: ExpiryItem, on: date) -> bool:
+    """그 달에 이미 결제 기록이 있는지(services/occurrences.py의 `same_slot`)."""
+    return item.payments.filter(paid_on__year=on.year, paid_on__month=on.month).exists()
+
+
+def _unpaid_slots(dates, paid_months: set[tuple[int, int]]) -> list[date]:
+    """이미 결제가 기록된 달을 빼고, 한 달에 하나씩만."""
+    kept = []
+    for on in dates:
+        if (on.year, on.month) in paid_months:
+            continue
+        paid_months.add((on.year, on.month))
+        kept.append(on)
+    return kept
 
 
 def settle_past_due(item: ExpiryItem, *, record_entered: bool, today: date | None = None) -> None:
@@ -67,7 +84,7 @@ def settle_past_due(item: ExpiryItem, *, record_entered: bool, today: date | Non
 
     - 사용자가 지난 날짜를 결제일로 입력했으면(`record_entered`) 그 결제 하나만 기록한다.
       "12/8에 냈다"는 사용자가 알려준 결제지만, 그 뒤로 지나간 주기들은 추측이라서.
-      같은 주기에 이미 기록된 결제가 있으면(3일 → 2일로 고침) 새로 기록하지 않는다.
+      그 달에 이미 기록된 결제가 있으면(3일 → 2일로 고침) 새로 기록하지 않는다.
     - 1회성 항목을 매월로 바꾸거나 해지했다 다시 켠 경우엔 아무것도 기록하지 않는다
       (지난 날짜는 결제가 아니었다).
     넘김 작업(`advance_recurring_items`)이 이런 항목의 지난 주기를 모두 결제로 기록하지
@@ -77,7 +94,7 @@ def settle_past_due(item: ExpiryItem, *, record_entered: bool, today: date | Non
     if item.billing_cycle not in CYCLE_MONTHS or item.is_cancelled or item.expiry_date >= today:
         return
     passed, next_date = passed_billing_dates(item, today=today)
-    if record_entered and not _paid_in_same_period(item, passed[0]):
+    if record_entered and not _paid_in_same_slot(item, passed[0]):
         record_payments(item, passed[:1])
     item.expiry_date = next_date
     ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=next_date)
@@ -92,10 +109,21 @@ def advance_recurring_items(*, today: date | None = None) -> int:
         expiry_date__lt=today,
     )
 
+    due = list(due)
+    # 이미 결제가 기록된 달은 다시 기록하지 않는다 — 화면의 예정 금액(같은 달의 결제가
+    # 있으면 그 달 예정 결제를 숨김)과 지나간 뒤의 기록이 같게.
+    paid_months: dict[int, set[tuple[int, int]]] = {}
+    oldest = min((item.expiry_date for item in due), default=today)
+    for item_id, paid_on in BillingPayment.objects.filter(
+        item__in=due, paid_on__gte=oldest.replace(day=1)
+    ).values_list("item_id", "paid_on"):
+        paid_months.setdefault(item_id, set()).add((paid_on.year, paid_on.month))
+
     advanced = []
     payments = []
     for item in due:
         passed, item.expiry_date = passed_billing_dates(item, today=today)
+        passed = _unpaid_slots(passed, paid_months.setdefault(item.id, set()))
         payments += [BillingPayment(item=item, paid_on=on, amount=item.amount) for on in passed]
         advanced.append(item)
 

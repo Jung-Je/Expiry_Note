@@ -198,13 +198,6 @@ class TestBillingDayFromApi:
         assert _paid_dates(item) == [date(2026, 12, 3)]
         assert item.expiry_date == date(2027, 1, 2)
 
-    def test_changing_cycle_of_a_long_unmoved_item_records_nothing(self, client, frozen_today):
-        # 스케줄러가 석 달 멈춘 매월 항목을 1회성으로 고침 — 옛 일정은 기록하지 않는다.
-        item = self._create(client, "2027-01-10")
-        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 9, 10))
-        client.patch(f"/api/v1/items/{item.id}/", {"billing_cycle": ONE_TIME}, format="json")
-        assert _paid_dates(item) == []
-
     def test_fixing_date_of_a_long_unmoved_item_records_only_the_shown_one(
         self, client, frozen_today
     ):
@@ -224,22 +217,92 @@ class TestBillingDayFromApi:
             client.patch(f"/api/v1/items/{item.id}/", {"is_cancelled": True}, format="json")
         assert _paid_dates(item) == []
 
-    def test_yearly_same_period_spans_calendar_years(self, user, frozen_today):
-        # 2025-12-20에 낸 매년 항목의 날짜를 2026-01-05(지난 날)로 고쳐도 두 번 내지 않음.
-        item = _paid(_make(user, date(2026, 12, 20), cycle=YEARLY), date(2025, 12, 20))
-        settle_past_due(item, record_entered=True, today=date(2026, 1, 10))
-        assert _paid_dates(item) == [date(2025, 12, 20)]
+    def test_changing_cycle_of_an_unmoved_item_keeps_the_shown_payment(self, client, frozen_today):
+        # 스케줄러가 멈춘 매월 항목(12/13 결제 안 넘어감)을 매년으로 — 12/13은 낸 결제.
+        item = self._create(client, "2027-01-13")
+        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 12, 13))
+        client.patch(f"/api/v1/items/{item.id}/", {"billing_cycle": YEARLY}, format="json")
+        item.refresh_from_db()
+        assert _paid_dates(item) == [date(2026, 12, 13)]
+        assert item.expiry_date == date(2027, 12, 13)
 
-    def test_entered_date_within_one_cycle_of_a_payment_is_a_correction(self, user, frozen_today):
-        # 한 주기 안의 날짜는 정정으로 본다(두 번 낸 것으로 잡지 않음). 한 주기를 넘으면 새 결제.
-        item = _paid(_make(user, date(2026, 12, 1), cycle=YEARLY), date(2026, 1, 5))
-        settle_past_due(item, record_entered=True, today=date(2026, 12, 14))
-        assert _paid_dates(item) == [date(2026, 1, 5)]
-        later = _paid(
-            _make(user, date(2026, 12, 1), cycle=YEARLY, title="다른"), date(2025, 11, 20)
+    def test_bringing_the_billing_day_forward_keeps_the_next_charge(self, client, frozen_today):
+        # 11/25에 내고 다음 결제를 12/5로 당김 — 12월 결제는 그대로 잡힌다.
+        item = _paid(self._create(client, "2026-12-25"), date(2026, 11, 25))
+        client.patch(f"/api/v1/items/{item.id}/", {"expiry_date": "2026-12-15"}, format="json")
+        item.refresh_from_db()
+        assert occurrences_between(item, date(2026, 11, 1), date(2027, 1, 1)) == [
+            date(2026, 11, 25),
+            date(2026, 12, 15),
+        ]
+
+    def test_monthly_to_yearly_keeps_the_first_yearly_charge(self, client, frozen_today):
+        item = _paid(self._create(client, "2027-01-03"), date(2026, 12, 3))
+        client.patch(f"/api/v1/items/{item.id}/", {"billing_cycle": YEARLY}, format="json")
+        item.refresh_from_db()
+        assert occurrences_between(item, date(2026, 12, 1), date(2027, 2, 1)) == [
+            date(2026, 12, 3),
+            date(2027, 1, 3),
+        ]
+
+    def test_moved_date_in_a_paid_month_is_not_recorded_later(self, user, frozen_today):
+        # 12/3에 내고 다음 결제를 12/28로 옮김 — 예정에서도, 지나간 뒤 기록에서도 12월은 한 번.
+        item = _paid(_make(user, date(2026, 12, 28), amount=10000), date(2026, 12, 3))
+        stats = get_item_stats(user, today=frozen_today)["monthly_amounts"]
+        assert stats[0]["total_amount"] == 10000
+        advance_recurring_items(today=date(2026, 12, 29))
+        item.refresh_from_db()
+        assert _paid_dates(item) == [date(2026, 12, 3)]
+        assert item.expiry_date == date(2027, 1, 28)
+
+    def test_cancelling_from_the_form_with_the_same_date_matches_the_button(
+        self, client, frozen_today
+    ):
+        # 폼은 날짜를 늘 같이 보낸다 — 날짜가 그대로면 해지 버튼과 같게 처리.
+        item = self._create(client, "2027-01-13")
+        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 12, 13))
+        client.patch(
+            f"/api/v1/items/{item.id}/",
+            {"is_cancelled": True, "expiry_date": "2026-12-13"},
+            format="json",
         )
-        settle_past_due(later, record_entered=True, today=date(2026, 12, 14))
-        assert _paid_dates(later) == [date(2025, 11, 20), date(2026, 12, 1)]
+        item.refresh_from_db()
+        assert _paid_dates(item) == [date(2026, 12, 13)]
+        assert item.expiry_date == date(2027, 1, 13)
+
+    def test_editing_an_unmoved_item_in_a_paid_month_does_not_pay_twice(self, client, frozen_today):
+        # 12/3에 내고 다음 결제를 12/13으로 옮겼는데 넘기기 전에 메모만 고침.
+        item = _paid(self._create(client, "2027-01-13"), date(2026, 12, 3))
+        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 12, 13))
+        client.patch(f"/api/v1/items/{item.id}/", {"memo": "메모"}, format="json")
+        assert _paid_dates(item) == [date(2026, 12, 3)]
+
+    def test_correcting_an_unmoved_date_to_an_earlier_month_records_one(self, client, frozen_today):
+        # 넘기기 전인 12/13을 "실제론 30일 결제"라며 11/30으로 고침 — 결제는 하나.
+        item = self._create(client, "2027-01-13")
+        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 12, 13))
+        client.patch(f"/api/v1/items/{item.id}/", {"expiry_date": "2026-11-30"}, format="json")
+        item.refresh_from_db()
+        assert _paid_dates(item) == [date(2026, 11, 30)]
+        assert item.expiry_date == date(2026, 12, 30)
+
+    def test_cancel_with_cycle_change_records_only_the_shown_payment(self, client, frozen_today):
+        item = self._create(client, "2027-01-10")
+        ExpiryItem.objects.filter(pk=item.pk).update(expiry_date=date(2026, 9, 10))
+        client.patch(
+            f"/api/v1/items/{item.id}/",
+            {"billing_cycle": YEARLY, "is_cancelled": True, "expiry_date": "2026-09-10"},
+            format="json",
+        )
+        assert _paid_dates(item) == [date(2026, 9, 10)]
+
+    def test_yearly_correction_to_another_month_is_a_new_payment(self, user, frozen_today):
+        # 정한 규칙: 같은 결제인지는 달(年月)로만 본다. 2025-12-20에 낸 매년 항목을
+        # 2026-01-05(지난 날)로 고치면 정정인지 새 결제인지 알 수 없어 새 결제로 기록한다
+        # (막으면 매월 → 매년으로 바꾼 뒤 첫 매년 결제가 숨는다).
+        item = _paid(_make(user, date(2026, 1, 5), cycle=YEARLY), date(2025, 12, 20))
+        settle_past_due(item, record_entered=True, today=date(2026, 1, 10))
+        assert _paid_dates(item) == [date(2025, 12, 20), date(2026, 1, 5)]
 
     def test_cancel_and_quick_undo_keeps_payments(self, client, frozen_today):
         item = _paid(self._create(client, "2027-01-08"), date(2026, 12, 8))
@@ -398,6 +461,18 @@ class TestOccurrencesBetween:
         ended = _make(user, date(2026, 12, 20), amount=55000, is_cancelled=True, title="보험")
         shown = place_in_month([paid, ended], date(2026, 12, 1), date(2027, 1, 1))
         assert [(i.title, i.amount) for i in shown] == [("넷플릭스", 13500), ("보험", None)]
+
+    def test_one_time_and_ended_items_show_even_in_a_paid_month(self, user):
+        # 12/3에 낸 뒤 1회성(12/20)으로 바꾼 항목, 12/3에 내고 12/20에 끝나는 해지 항목.
+        one_time = _paid(_make(user, date(2026, 12, 20), cycle=ONE_TIME), date(2026, 12, 3))
+        ended = _paid(
+            _make(user, date(2026, 12, 20), is_cancelled=True, title="해지"), date(2026, 12, 3)
+        )
+        for item in (one_time, ended):
+            assert occurrences_between(item, date(2026, 12, 1), date(2027, 1, 1)) == [
+                date(2026, 12, 3),
+                date(2026, 12, 20),
+            ]
 
     def test_item_created_as_cancelled_still_shows_its_end_date(self, user):
         item = _make(user, date(2027, 3, 1), cycle=YEARLY, is_cancelled=True)
