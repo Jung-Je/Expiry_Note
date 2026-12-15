@@ -7,16 +7,20 @@ class InvalidCurrentPassword(Exception):
 
 
 def change_password(user: User, *, current_password: str, new_password: str) -> None:
-    """로그인 상태인 사용자의 비밀번호를 변경한다.
+    """로그인한 사용자의 비밀번호를 현재 비밀번호로 확인하고 바꾼다.
 
-    이메일 토큰을 쓰는 재설정 플로우(services/password_reset.py)와 달리,
-    이쪽은 이메일 토큰 대신 현재 비밀번호로 본인 확인을 한다.
+    바꾸면 다른 기기의 refresh token도 모두 끊어서 탈취된 세션이 남지 않게 한다.
+
+    Args:
+        user: 사용자.
+        current_password: 현재 비밀번호.
+        new_password: 새 비밀번호.
+
+    Raises:
+        InvalidCurrentPassword: 현재 비밀번호가 틀렸을 때.
     """
     if not user.check_password(current_password):
         raise InvalidCurrentPassword
     user.set_password(new_password)
     user.save(update_fields=["password"])
-    # 비밀번호가 바뀌면 그 전에 발급된 refresh token(다른 기기 포함)을 전부
-    # 무효화한다 — 계정이 탈취된 상황에서 비밀번호 변경이 실제로 로그아웃
-    # 효과를 내도록 한다.
     revoke_all_tokens(user)

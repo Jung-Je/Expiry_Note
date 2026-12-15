@@ -1,8 +1,4 @@
-"""관리자 작업 기록 남기기.
-
-각 앱의 관리자 뷰가 실제 변경을 마친 직후에 부른다 — 변경이 실패하면
-기록도 남지 않는다.
-"""
+"""관리자 작업 기록. 각 관리자 뷰가 변경을 마친 직후에 불러서 실패한 변경은 남지 않는다."""
 
 from apps.accounts.models import User
 from apps.core.models import AdminActionLog

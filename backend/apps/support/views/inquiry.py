@@ -10,11 +10,9 @@ from apps.support.services import create_inquiry
 
 
 class InquiryListCreateView(generics.ListCreateAPIView):
-    """유저 본인의 문의 목록 조회(GET) + 새 문의 작성(POST).
+    """내 문의 목록 조회(GET)와 새 문의 작성(POST).
 
-    throttle_scope(지금은 5/hour)은 스팸성 문의 작성을 막기 위한 거라
-    POST에만 걸어야 한다 — GET까지 걸리면 설정 > 문의 탭을 몇 번만 다시
-    열어도 본인 문의 목록 조회 자체가 429로 막혀버린다.
+    스팸 방지 rate는 POST에만 건다. GET까지 걸면 문의 탭을 몇 번 열기만 해도 429가 난다.
     """
 
     serializer_class = InquirySerializer
@@ -34,8 +32,7 @@ class InquiryListCreateView(generics.ListCreateAPIView):
 
 
 class InquiryDetailView(generics.RetrieveAPIView):
-    """유저 본인의 문의 한 건(내용 + 답변). 문의 답변 알림에서 바로 이 문의로
-    들어올 때 쓴다. 남의 문의는 없는 것과 똑같이 404다."""
+    """내 문의 한 건(내용과 답변). 답변 알림에서 들어올 때 쓰고, 남의 문의는 404다."""
 
     serializer_class = InquirySerializer
 
@@ -44,10 +41,9 @@ class InquiryDetailView(generics.RetrieveAPIView):
 
 
 class AdminInquiryListView(generics.ListAPIView):
-    """관리자 화면의 문의 목록. 스태프 계정만 접근 가능.
+    """관리자 화면의 문의 목록(스태프만).
 
-    `?answered=true|false`(답변 여부)와 `?category=`로 좁힐 수 있다.
-    모르는 값은 무시한다.
+    `?answered=true|false`와 `?category=`로 좁힐 수 있고 모르는 값은 무시한다.
     """
 
     permission_classes = [IsAdminUser]
@@ -72,7 +68,7 @@ class AdminInquiryListView(generics.ListAPIView):
 
 
 class AdminInquiryDetailView(generics.RetrieveUpdateAPIView):
-    """관리자 화면에서 문의 하나를 보고 답변(reply)을 등록/수정하는 엔드포인트."""
+    """관리자가 문의 하나를 보고 답변을 달거나 고친다."""
 
     permission_classes = [IsAdminUser]
     serializer_class = AdminInquirySerializer
@@ -81,7 +77,6 @@ class AdminInquiryDetailView(generics.RetrieveUpdateAPIView):
     def perform_update(self, serializer):
         previous_reply = serializer.instance.reply
         inquiry = serializer.save()
-        # 답변 내용이 실제로 바뀐 경우만 기록한다(처음 등록 + 이후 수정 모두).
         if inquiry.reply != previous_reply:
             record_admin_action(
                 actor=self.request.user,

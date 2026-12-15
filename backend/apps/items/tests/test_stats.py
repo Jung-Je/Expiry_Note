@@ -10,12 +10,7 @@ from apps.items.services.stats import get_item_stats
 
 TODAY = date(2026, 8, 21)
 
-# item_stats 캐시 동작을 검증하는 테스트는 실제 Redis 유무와 무관하게
-# 항상 같은 결과를 내야 하므로(CI에는 Redis 서비스가 없음), 이 모듈
-# 안에서만 item_stats 캐시를 LocMemCache로 덮어쓴다. get/set/delete
-# 시맨틱은 백엔드와 무관하게 동일하므로 캐싱/무효화 로직 자체를
-# 검증하는 데는 이걸로 충분하다 — 실제 운영 백엔드(Redis)는
-# config/settings/base.py 참고.
+# CI에는 Redis가 없어서 이 모듈에서만 item_stats 캐시를 LocMemCache로 바꾼다.
 LOCMEM_ITEM_STATS_CACHES = override_settings(
     CACHES={
         "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
@@ -46,12 +41,7 @@ def user(db):
 class TestGetItemStats:
     @pytest.mark.django_db
     def test_counts_by_category_and_status(self, user):
-        # ExpiryItem.status는 today 파라미터가 아니라 실제 오늘 날짜
-        # (timezone.localdate())를 기준으로 계산되는 속성이라(모델의 "지금
-        # 실제 상태"를 나타내야 하므로), 이 테스트만은 고정된 TODAY 상수가
-        # 아니라 진짜 오늘 날짜를 기준으로 항목을 만들어야 세월이 지나도
-        # 계속 맞는 값으로 남는다. 다른 테스트들(월별 합계)은 today 파라미터로
-        # 직접 계산되는 값이라 고정된 TODAY를 그대로 써도 무방하다.
+        # status는 실제 오늘 기준이라 이 테스트만 고정 TODAY 대신 오늘로 항목을 만든다.
         real_today = date.today()
         _make_item(
             user,
@@ -80,7 +70,7 @@ class TestGetItemStats:
         stats = get_item_stats(user, today=real_today)
 
         assert stats["total_count"] == 3
-        assert stats["expiring_soon_count"] == 1  # only the urgent one
+        assert stats["expiring_soon_count"] == 1
 
         by_category = {row["category"]: row["count"] for row in stats["by_category"]}
         assert by_category[ExpiryItem.Category.SUBSCRIPTION] == 1
@@ -91,7 +81,7 @@ class TestGetItemStats:
         by_category_amount = {row["category"]: row["total_amount"] for row in stats["by_category"]}
         assert by_category_amount[ExpiryItem.Category.SUBSCRIPTION] == 10000
         assert by_category_amount[ExpiryItem.Category.CONTRACT] == 20000
-        assert by_category_amount[ExpiryItem.Category.WARRANTY] == 0  # amount 없이 생성됨
+        assert by_category_amount[ExpiryItem.Category.WARRANTY] == 0
         assert by_category_amount[ExpiryItem.Category.OTHER] == 0
 
         by_status = {row["status"]: row["count"] for row in stats["by_status"]}

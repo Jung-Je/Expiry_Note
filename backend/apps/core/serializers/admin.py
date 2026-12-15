@@ -7,7 +7,7 @@ from apps.support.serializers import AdminInquirySerializer
 
 
 class AdminActionLogSerializer(serializers.ModelSerializer):
-    # 계정이 지워진 관리자/회원은 null로 내려간다 — 화면에서 "삭제된 계정"으로 보여준다.
+    # 지워진 계정은 null이고 화면이 "삭제된 계정"으로 보여 준다.
     actor_email = serializers.EmailField(source="actor.email", read_only=True, default=None)
     target_user_id = serializers.IntegerField(read_only=True)
     target_user_email = serializers.EmailField(
@@ -29,7 +29,7 @@ class AdminActionLogSerializer(serializers.ModelSerializer):
 
 
 class AdminUserDetailSerializer(serializers.Serializer):
-    """apps.core.services.get_admin_user_detail()의 결과를 그대로 내려준다."""
+    """get_admin_user_detail()의 결과를 그대로 내려 준다."""
 
     user = AdminUserSerializer(read_only=True)
     item_count = serializers.IntegerField(read_only=True)

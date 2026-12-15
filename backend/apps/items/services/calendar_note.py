@@ -1,4 +1,4 @@
-"""일정 화면 달력의 날짜별 자유 메모(CalendarNote) 관리."""
+"""일정 화면 달력의 날짜별 메모(CalendarNote)."""
 
 from datetime import date
 

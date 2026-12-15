@@ -172,8 +172,7 @@ def test_kakao_login_rejects_invalid_token():
 
 @pytest.mark.django_db
 def test_kakao_login_falls_back_to_properties_nickname():
-    # kakao_account.profile.nickname은 "카카오계정(닉네임)" 동의 항목이 켜져
-    # 있어야 오고, 없으면 properties.nickname을 대신 쓴다.
+    # 프로필 동의가 없으면 properties.nickname을 쓴다.
     fake_response = {
         "id": 999,
         "kakao_account": {"email": "no-profile-consent@example.com"},

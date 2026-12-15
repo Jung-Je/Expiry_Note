@@ -297,9 +297,7 @@ class TestBillingDayFromApi:
         assert _paid_dates(item) == [date(2026, 9, 10)]
 
     def test_yearly_correction_to_another_month_is_a_new_payment(self, user, frozen_today):
-        # 정한 규칙: 같은 결제인지는 달(年月)로만 본다. 2025-12-20에 낸 매년 항목을
-        # 2026-01-05(지난 날)로 고치면 정정인지 새 결제인지 알 수 없어 새 결제로 기록한다
-        # (막으면 매월 → 매년으로 바꾼 뒤 첫 매년 결제가 숨는다).
+        # 같은 결제인지는 달로만 본다. 막으면 매월 → 매년 뒤 첫 매년 결제가 숨는다.
         item = _paid(_make(user, date(2026, 1, 5), cycle=YEARLY), date(2025, 12, 20))
         settle_past_due(item, record_entered=True, today=date(2026, 1, 10))
         assert _paid_dates(item) == [date(2025, 12, 20), date(2026, 1, 5)]

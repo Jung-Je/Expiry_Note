@@ -14,8 +14,6 @@ import {
   useSubscriptionQuery,
 } from '../features/billing/hooks'
 import { extractErrorMessage } from '../lib/api'
-// TODO: 사업자 등록 완료 후 아래 import 되돌리기
-// import { startCardRegistration } from '../features/billing/toss'
 import type { Inquiry, InquiryCategory } from '../features/support/api'
 import { useCreateInquiryMutation, useMyInquiriesQuery } from '../features/support/hooks'
 import { setThemePreference, useThemePreference, type ThemePreference } from '../features/theme/theme'
@@ -513,6 +511,7 @@ function PricingTab() {
   const isAdminGranted = subscription?.is_admin_granted ?? false
 
   // TODO: 사업자 등록 완료 후 아래 handleSubscribe 되돌리기
+  //   (import { startCardRegistration } from '../features/billing/toss' 도 함께 추가)
   // async function handleSubscribe(plan: PaidPlan) {
   //   if (!subscription) return
   //   setError(null)

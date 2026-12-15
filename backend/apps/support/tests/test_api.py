@@ -62,8 +62,7 @@ class TestInquiryCreateAPI:
 class TestInquiryListAPI:
     @pytest.mark.django_db
     def test_listing_is_not_subject_to_the_post_rate_limit(self, client, monkeypatch):
-        # support-inquiry 스팸 방지 rate는 POST(새 문의 작성)에만 걸려야
-        # 한다 — 설정 > 문의 탭을 여러 번 열어도(GET) 막히면 안 된다.
+        # 스팸 방지 rate는 POST에만 걸린다(문의 탭을 여러 번 열어도 막히면 안 됨).
         cache.clear()
         monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {"support-inquiry": "1/hour"})
 

@@ -57,11 +57,8 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 class KakaoLoginSerializer(serializers.Serializer):
-    # 프론트가 Kakao.Auth.authorize()로 받은 인가 코드. access_token 교환은
-    # 백엔드가 한다(apps/accounts/services/kakao.py의 exchange_kakao_code).
     code = serializers.CharField()
-    # authorize() 호출 때 쓴 redirect_uri와 정확히 같아야 한다(카카오 쪽
-    # 검증 대상).
+    # authorize() 때 쓴 redirect_uri와 정확히 같아야 카카오가 받아 준다.
     redirect_uri = serializers.CharField()
 
 
@@ -81,6 +78,5 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class LogoutSerializer(serializers.Serializer):
-    # 바디에 refresh가 안 오면(쿠키 기반 플로우) 쿠키 값을 대신 쓴다
-    # (views/auth.py의 LogoutView 참고).
+    # 바디에 없으면 뷰가 쿠키 값을 쓴다.
     refresh = serializers.CharField(required=False)

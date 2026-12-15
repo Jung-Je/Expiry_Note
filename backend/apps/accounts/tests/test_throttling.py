@@ -1,16 +1,7 @@
-"""로그인/비밀번호 재설정/카카오 로그인 등 AllowAny 인증 엔드포인트의
-IP 기준 rate limiting(ScopedRateThrottle)을 검증한다.
+"""AllowAny 인증 엔드포인트(로그인, 비밀번호 재설정 등)의 IP 기준 rate limit 테스트.
 
-`ScopedRateThrottle.THROTTLE_RATES`는 `rest_framework.throttling` 모듈이 처음
-import될 때 `api_settings.DEFAULT_THROTTLE_RATES` 값을 한 번 복사해 클래스
-속성으로 굳혀버린다 — 이후 Django settings를 오버라이드해도(`settings`
-픽스처, `override_settings`) 이 클래스 속성까지 갱신되지는 않는다. 그래서
-`settings.REST_FRAMEWORK`가 아니라 `ScopedRateThrottle.THROTTLE_RATES`
-클래스 속성 자체를 `monkeypatch`로 덮어써서 테스트마다 낮은 rate를
-결정적으로 강제한다.
-
-실제 운영 rate는 `config/settings/base.py`의
-`REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]`에 있다.
+`ScopedRateThrottle.THROTTLE_RATES`는 처음 import될 때 설정값을 복사해 굳어서, settings를
+바꿔도 반영되지 않는다. 그래서 클래스 속성을 `monkeypatch`로 직접 덮어쓴다.
 """
 
 import pytest

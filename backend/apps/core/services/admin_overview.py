@@ -1,7 +1,6 @@
-"""관리자 대시보드(회원/구독/매출 요약)용 전체 서비스 집계.
+"""관리자 대시보드(회원·구독·매출 요약) 집계.
 
-items/services/stats.py와 같은 이유로 전부 DB 집계 쿼리로 구성한다 —
-유저 수가 늘어도 Python 레벨 반복 없이 고정된 쿼리 수로 끝난다.
+사용자가 늘어도 쿼리 수가 고정되게 전부 DB 집계로 낸다.
 """
 
 from datetime import date, timedelta
@@ -41,9 +40,7 @@ def _monthly_signups(*, today: date) -> list[dict]:
 
 
 def _plan_distribution() -> dict[str, int]:
-    # Subscription 행은 유저가 요금제 화면을 처음 열 때 지연 생성된다
-    # (billing/services/subscription.py) — 아직 한 번도 안 열어본 유저는
-    # Subscription이 없지만 실질적으론 무료 플랜이므로 free에 합산한다.
+    # 구독 행이 없는 사용자(요금제 화면을 안 열어 봄)도 무료로 센다.
     sub_counts = dict(Subscription.objects.values_list("plan").annotate(count=Count("id")))
     users_without_subscription = User.objects.count() - Subscription.objects.count()
     return {

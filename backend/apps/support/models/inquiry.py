@@ -3,7 +3,12 @@ from django.db import models
 
 
 class Inquiry(models.Model):
-    """설정 > 도움말 및 문의 화면에서 보낸 1:1 문의."""
+    """설정 > 도움말 및 문의 화면에서 보낸 1:1 문의.
+
+    Attributes:
+        reply: 관리자 답변. 사용자는 문의 화면에서 그대로 본다.
+        is_answered: reply가 비어 있지 않은지. reply를 고칠 때 함께 갱신한다.
+    """
 
     class Category(models.TextChoices):
         GENERAL = "general", "서비스 이용"
@@ -20,11 +25,6 @@ class Inquiry(models.Model):
     category = models.CharField(max_length=20, choices=Category.choices)
     title = models.CharField(max_length=100)
     content = models.TextField()
-    # 관리자 화면에서 작성하는 답변. 유저는 설정 > 문의 화면에서 본인
-    # 문의의 이 값을 그대로 볼 수 있다(apps/support/views/inquiry.py의
-    # InquiryListCreateView). 비어있지 않으면 답변완료로 취급한다 —
-    # is_answered는 그 상태를 저장해둔 값으로, reply가 바뀔 때 같이 갱신된다
-    # (AdminInquirySerializer.update 참고).
     reply = models.TextField(blank=True, default="")
     is_answered = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

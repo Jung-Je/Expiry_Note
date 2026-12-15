@@ -3,7 +3,7 @@ from django.db import models
 
 
 class NotificationPreference(models.Model):
-    """사용자 1명당 알림 관련 설정 1행. 첫 조회/수정 시점에 없으면 만들어진다."""
+    """사용자 한 명의 알림 설정. 처음 조회하거나 고칠 때 없으면 만든다."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,

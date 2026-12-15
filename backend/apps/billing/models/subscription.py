@@ -5,14 +5,22 @@ from django.db import models
 
 
 def _generate_customer_key() -> str:
-    """토스페이먼츠 customerKey. 무작위·예측 불가능해야 한다는 토스 쪽 요구사항이라
-    유저 이메일/id를 그대로 쓰지 않고 uuid4를 쓴다."""
+    """토스페이먼츠 customerKey. 토스가 예측 불가능한 값을 요구해서 uuid4를 쓴다."""
     return f"user-{uuid.uuid4()}"
 
 
 class Subscription(models.Model):
-    """유저 1명당 구독 상태 1행. 첫 조회 시점에 없으면 무료 플랜으로 만들어진다
-    (services/subscription.py의 get_or_create_subscription)."""
+    """사용자 한 명의 구독 상태. 처음 조회할 때 없으면 무료 플랜으로 만든다.
+
+    Attributes:
+        status: ACTIVE는 무료이거나 다음 결제일에 자동 갱신되는 유료. CANCELED는 해지
+            신청한 상태로 current_period_end까지 지금 플랜이 유지되고 그 뒤 무료가 된다.
+        customer_key: 토스 customerKey. 사용자마다 고정이다.
+        billing_key: 카드 등록 전엔 비어 있다.
+        current_period_end: 유료면 다음 결제일, 해지 예정이면 플랜이 끝나는 날.
+        is_admin_granted: 관리자가 결제 없이 준 플랜인지. True면 자동 결제에서 빠지고
+            current_period_end는 "이 날까지 유지"(비면 기간 제한 없음)가 된다.
+    """
 
     class Plan(models.TextChoices):
         FREE = "free", "무료"
@@ -20,10 +28,7 @@ class Subscription(models.Model):
         PRO = "pro", "프로"
 
     class Status(models.TextChoices):
-        # ACTIVE: 무료거나, 유료 플랜(베이직/프로)이면 다음 결제 예정일에 자동 갱신됨.
         ACTIVE = "active", "활성"
-        # CANCELED: 해지 신청함 — current_period_end까지는 지금 플랜 유지, 그 이후
-        # 스케줄러가 무료로 되돌린다(services/subscription.py의 renew_due_subscriptions).
         CANCELED = "canceled", "해지 예정"
 
     user = models.OneToOneField(
@@ -34,17 +39,11 @@ class Subscription(models.Model):
     plan = models.CharField(max_length=20, choices=Plan.choices, default=Plan.FREE)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
 
-    # 토스페이먼츠 쪽 식별자. customer_key는 유저마다 고정, billing_key는 카드
-    # 등록 전엔 비어있다.
     customer_key = models.CharField(max_length=64, unique=True, default=_generate_customer_key)
     billing_key = models.CharField(max_length=200, blank=True)
 
-    # 유료 플랜이면 다음 결제 예정일, 해지 예정이면 지금 플랜이 끝나는 날짜.
     current_period_end = models.DateField(null=True, blank=True)
     canceled_at = models.DateTimeField(null=True, blank=True)
-    # 관리자가 결제 없이 부여한 플랜인지. True면 자동 결제 대상에서 빠지고,
-    # current_period_end는 "이 날짜까지 유지"(비어 있으면 기간 제한 없음)라는
-    # 뜻이 된다 — services/subscription.py의 grant_plan 참고.
     is_admin_granted = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
