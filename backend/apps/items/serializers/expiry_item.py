@@ -82,8 +82,8 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
         # 결제일이 지났는데 아직 넘기기 전(자정~00:05, 스케줄러 정지)인 항목은 지난 결제를
         # 먼저 기록한다 — 넘김 작업이 할 일을 여기서 대신(아래에서 넘기면 넘김 작업은
         # 이 항목을 다시 보지 않는다). 결제일을 고쳐도 원래 일정에서 지나간 결제는 낸 결제다.
-        # 주기를 바꾸면 옛 일정이 틀렸다는 뜻이라 기록하지 않고, 결제일을 고치면 화면에
-        # 보이던 그 결제일(가장 앞의 것) 하나만 — 그 뒤 주기는 추측이다.
+        # 결제일이나 주기를 고치면 화면에 보이던 그 결제일(가장 앞의 것) 하나만 남긴다 —
+        # 사용자가 갖고 있던 일정으로 이미 지난 결제이고, 그 뒤 주기는 추측이다.
         today = timezone.localdate()
         cycle_changed = validated_data.get("billing_cycle", instance.billing_cycle) != (
             instance.billing_cycle
@@ -92,17 +92,22 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
             instance.billing_cycle in CYCLE_MONTHS
             and not instance.is_cancelled
             and instance.expiry_date < today
-            and not cycle_changed
         ):
             passed = passed_billing_dates(instance, today=today)[0]
-            record_payments(instance, passed[:1] if date_changed else passed)
+            if date_changed and new_date < today:
+                # 지난 날짜로 고친 건 그 결제의 정정이다 — 입력한 날짜 하나만 남긴다
+                # (아래 settle_past_due가 기록).
+                passed = []
+            elif date_changed or cycle_changed:
+                passed = passed[:1]
+            record_payments(instance, passed)
 
         cancelled = validated_data.get("is_cancelled")
         if (
             cancelled
             and not instance.is_cancelled
             and instance.billing_cycle in CYCLE_MONTHS
-            and "expiry_date" not in validated_data
+            and not date_changed
         ):
             # 해지 전에 지나간 결제(넘기기 전이었던 것)는 낸 결제로 남기고, 서비스가 끝나는
             # 날은 그 다음 결제일로 둔다. 결제일 당일 해지는 갱신 전에 막은 것으로 본다 —
@@ -110,7 +115,8 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
             # 끝나는 날도 그날 그대로다.
             passed, next_date = passed_billing_dates(instance, today=today)
             if passed:
-                record_payments(instance, passed)
+                # 주기를 같이 바꾸면 옛 일정의 그 뒤 주기는 추측이다(위와 같은 규칙).
+                record_payments(instance, passed[:1] if cycle_changed else passed)
                 validated_data["expiry_date"] = next_date
 
         item = super().update(instance, validated_data)
