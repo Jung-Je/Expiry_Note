@@ -12,8 +12,7 @@ from apps.notifications.services import AUDIENCE_LABELS, send_notice
 class AdminNoticeView(APIView):
     """관리자가 전체(또는 특정 플랜) 회원에게 공지 알림을 보낸다.
 
-    보낸 공지는 되돌릴 수 없다. 누가 무엇을 보냈는지는 관리자 작업 기록에
-    남는다(따로 공지 테이블을 두지 않는다).
+    되돌릴 수 없다. 공지 테이블 없이 관리자 작업 기록에 남긴다.
     """
 
     permission_classes = [IsAdminUser]

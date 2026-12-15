@@ -1,11 +1,8 @@
-"""항목의 결제(만료)가 일어나는 날짜들 — 통계·달력·"이번 달" 목록이 함께 쓴다.
+"""항목의 결제(만료)가 일어나는 날짜를 펼친다. 통계·달력·"이번 달" 목록이 함께 쓴다.
 
-- 지난 결제: 결제 기록(BillingPayment)만 보여 준다. 다음 결제일에서 거꾸로 계산하지
-  않으니, 결제일을 바꾸거나 미루거나 해지했다 다시 켜도 이미 낸 결제는 그대로다.
-- 앞으로의 결제: 다음 결제일(`expiry_date`)에서 주기대로 펼친다. 해지한 항목은 펼치지
-  않고, 다음 결제일은 서비스가 끝나는 날로 보이기만 한다(금액엔 안 들어감).
-
-services/recurring.py(결제일 넘김·결제 기록)와 같은 주기·말일 규칙을 쓴다.
+지난 결제는 결제 기록(BillingPayment)만 보여 준다. 다음 결제일에서 거꾸로 계산하지 않아서
+결제일을 바꾸거나 해지했다 다시 켜도 이미 낸 결제는 그대로다. 앞으로의 결제는 다음
+결제일에서 주기대로 펼치고, 해지한 항목은 다음 결제일을 끝나는 날로만 보여 준다.
 """
 
 import copy
@@ -23,26 +20,45 @@ CYCLE_MONTHS = {
     ExpiryItem.BillingCycle.YEARLY: 12,
 }
 
-# with_payments()가 기간 안의 결제 기록을 미리 붙여 두는 속성 이름.
 PAYMENTS_ATTR = "payments_in_range"
 
 
 @dataclass(frozen=True)
 class Occurrence:
+    """결제(만료)가 일어나는 날 하나.
+
+    Attributes:
+        on: 날짜.
+        amount: 금액. 지난 결제는 그때 금액이다.
+        paid: 이미 낸 결제인지("결제됨").
+        charged: 금액 합계에 들어가는지. 해지한 구독의 끝나는 날은 False.
+    """
+
     on: date
     amount: int | None
-    paid: bool  # 이미 낸 결제 — 화면에 "결제됨"
-    charged: bool  # 금액 합계에 들어가는지
+    paid: bool
+    charged: bool
 
 
 def billing_day_of(item: ExpiryItem) -> int:
-    """몇 일에 결제하는지. 말일 당김(31일 → 2월 28일)이 쌓이지 않게 넘어간 `expiry_date`가
-    아니라 사용자가 정한 결제 일을 기준으로 한다."""
+    """몇 일에 결제하는지.
+
+    넘어간 `expiry_date`가 아니라 사용자가 정한 결제 일을 써서 말일 당김(31일 → 2월 28일)이
+    쌓이지 않게 한다.
+    """
     return item.billing_day or item.expiry_date.day
 
 
 def scheduled_on(item: ExpiryItem, periods: int) -> date:
-    """다음 결제일에서 `periods` 주기 뒤의 결제일."""
+    """다음 결제일에서 `periods` 주기 뒤의 결제일.
+
+    Args:
+        item: 매월/매년 항목.
+        periods: 0이면 다음 결제일, 1이면 그 다음 주기.
+
+    Returns:
+        그 주기의 결제일.
+    """
     return shift_months_keeping_day(
         item.expiry_date,
         CYCLE_MONTHS[item.billing_cycle] * periods,
@@ -60,7 +76,7 @@ def _scheduled_between(item: ExpiryItem, start: date, end: date) -> list[date]:
         return [item.expiry_date] if start <= item.expiry_date < end else []
 
     step = CYCLE_MONTHS[item.billing_cycle]
-    # start가 있는 달 바로 앞 주기부터 — 먼 달도 한 주기씩 걷지 않고 바로 계산한다.
+    # 먼 달도 한 주기씩 걷지 않게 start 바로 앞 주기부터 계산한다.
     periods = max(0, (_month_index(start) - _month_index(item.expiry_date)) // step - 1)
     found = []
     while (occurrence := scheduled_on(item, periods)) < end:
@@ -70,16 +86,21 @@ def _scheduled_between(item: ExpiryItem, start: date, end: date) -> list[date]:
     return found
 
 
-# 결제 기록은 기간 앞뒤 한 달씩 더 가져온다(같은 달인지 보는 데 넉넉하게).
 NEARBY_MONTHS = 1
 
 
 def same_slot(a: date, b: date) -> bool:
-    """같은 결제 자리인지 — 같은 달에 매월·매년 결제는 한 번뿐이다.
+    """같은 결제 자리(같은 달)인지. 매월·매년 결제는 한 달에 한 번이다.
 
-    결제일을 같은 달의 다른 날로 옮기면(3일에 내고 다음 결제를 20일로) 같은 결제로 본다.
     "한 주기 안"처럼 기간으로 보면 결제일을 앞당기거나(11/25 → 12/5) 매월을 매년으로
-    바꿀 때 다음 실제 결제까지 숨겨서, 달(年月)로만 본다.
+    바꿀 때 다음 실제 결제까지 숨어서 달로만 본다.
+
+    Args:
+        a: 날짜.
+        b: 날짜.
+
+    Returns:
+        같은 해, 같은 달이면 True.
     """
     return (a.year, a.month) == (b.year, b.month)
 
@@ -89,7 +110,16 @@ def _nearby(start: date, end: date) -> tuple[date, date]:
 
 
 def with_payments(queryset, start: date, end: date):
-    """기간 근처의 결제 기록을 한 번에 붙여 가져온다(항목마다 쿼리하지 않게)."""
+    """기간 근처의 결제 기록을 한 번에 붙여 가져온다(항목마다 쿼리하지 않게).
+
+    Args:
+        queryset: 항목 쿼리셋.
+        start: 기간 시작(포함).
+        end: 기간 끝(제외).
+
+    Returns:
+        결제 기록을 `PAYMENTS_ATTR`에 붙이는 쿼리셋.
+    """
     near_start, near_end = _nearby(start, end)
     return queryset.prefetch_related(
         Prefetch(
@@ -101,7 +131,15 @@ def with_payments(queryset, start: date, end: date):
 
 
 def occurring_between(start: date, end: date) -> Q:
-    """그 기간에 결제가 있을 수 있는 항목 — 이걸로 좁힌 뒤 `occurrences`로 정확히 본다."""
+    """그 기간에 결제가 있을 수 있는 항목의 조건. 좁힌 뒤 `occurrences`로 정확히 본다.
+
+    Args:
+        start: 기간 시작(포함).
+        end: 기간 끝(제외).
+
+    Returns:
+        항목 쿼리셋에 거는 조건.
+    """
     return (
         Q(expiry_date__gte=start, expiry_date__lt=end)
         | Q(billing_cycle__in=CYCLE_MONTHS.keys(), is_cancelled=False, expiry_date__lt=end)
@@ -118,7 +156,16 @@ def _nearby_payments(item: ExpiryItem, start: date, end: date) -> list[BillingPa
 
 
 def occurrences(item: ExpiryItem, start: date, end: date) -> list[Occurrence]:
-    """`start` 이상 `end` 미만에 이 항목의 결제(만료)가 일어나는 날짜들, 날짜순."""
+    """기간 안에 이 항목의 결제(만료)가 일어나는 날들.
+
+    Args:
+        item: 항목.
+        start: 기간 시작(포함).
+        end: 기간 끝(제외).
+
+    Returns:
+        날짜순 `Occurrence` 목록.
+    """
     nearby = _nearby_payments(item, start, end)
     found = {
         payment.paid_on: Occurrence(payment.paid_on, payment.amount, paid=True, charged=True)
@@ -129,8 +176,7 @@ def occurrences(item: ExpiryItem, start: date, end: date) -> list[Occurrence]:
     recurring = item.billing_cycle in CYCLE_MONTHS
     today = timezone.localdate()
     for on in _scheduled_between(item, start, end):
-        # 이미 낸 결제와 같은 주기면 그 결제다 — 결제일을 같은 달 안에서 옮겨도(3일에 내고
-        # 다음 결제를 20일로) 한 달에 두 번 잡히지 않게.
+        # 같은 달에 이미 낸 결제가 있으면 그 결제다(결제일을 같은 달 안에서 옮긴 경우).
         if (
             recurring
             and not item.is_cancelled
@@ -140,9 +186,7 @@ def occurrences(item: ExpiryItem, start: date, end: date) -> list[Occurrence]:
         found[on] = Occurrence(
             on,
             item.amount,
-            # 다음 결제일로 넘기기 전(자정~00:05)의 지난 결제일
             paid=recurring and not item.is_cancelled and on < today,
-            # 해지한 구독의 다음 결제일은 일어나지 않는 결제
             charged=not (recurring and item.is_cancelled),
         )
     return [found[on] for on in sorted(found)]
@@ -153,20 +197,36 @@ def occurrences_between(item: ExpiryItem, start: date, end: date) -> list[date]:
 
 
 def shown_on(item: ExpiryItem, occurrence: Occurrence) -> ExpiryItem:
-    """`occurrence` 날짜의 결제로 보이는 저장하지 않는 사본 — 화면이 날짜 칸·D-day·
-    상태를 그 결제일 기준으로 계산하게 하려는 것이다. 상세로 들어가면 실제 다음
-    결제일이 보인다."""
+    """그 결제일의 결제로 보이는 저장하지 않는 사본.
+
+    화면이 날짜·D-day·상태를 그 결제일 기준으로 계산하게 한다. 금액은 지난 결제면 그때
+    금액, 일어나지 않는 결제(해지한 구독의 끝나는 날)면 비워서 목록 합계가 통계와 같다.
+
+    Args:
+        item: 항목.
+        occurrence: 보여 줄 결제일.
+
+    Returns:
+        날짜·금액·결제 여부를 바꾼 사본.
+    """
     shown = copy.copy(item)
     shown.expiry_date = occurrence.on
     shown.shown_paid = occurrence.paid
-    # 지난 결제는 그때 금액, 일어나지 않는 결제(해지한 구독의 끝나는 날)는 금액 없음 —
-    # 목록의 금액 합계가 통계(대시보드 카드)와 같게.
     shown.amount = occurrence.amount if occurrence.charged else None
     return shown
 
 
 def place_in_month(items, month_start: date, month_end: date) -> list[ExpiryItem]:
-    """각 항목을 그 달의 결제일로 보이게 펼쳐 날짜순으로 돌려준다(그 달에 결제가 없으면 빠짐)."""
+    """각 항목을 그 달의 결제일로 펼친다. 그 달에 결제가 없는 항목은 빠진다.
+
+    Args:
+        items: 항목들(`with_payments`로 결제 기록을 붙여 두면 쿼리가 줄어든다).
+        month_start: 달의 첫날.
+        month_end: 다음 달의 첫날.
+
+    Returns:
+        날짜순 사본 목록.
+    """
     entries = [
         shown_on(item, occurrence)
         for item in items

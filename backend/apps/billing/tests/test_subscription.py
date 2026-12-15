@@ -87,8 +87,7 @@ class TestStartSubscription:
 
     @pytest.mark.django_db
     def test_keeps_billing_key_but_stays_free_when_first_charge_fails(self, user):
-        # 카드 등록 자체는 성공했으니(billing_key 발급됨) 재시도할 때 카드를
-        # 다시 등록할 필요는 없어야 한다.
+        # 카드 등록은 성공했으니 재시도 때 다시 등록하지 않아도 된다.
         with (
             patch("apps.billing.services.subscription.issue_billing_key") as mock_issue,
             patch("apps.billing.services.subscription.charge_billing_key") as mock_charge,

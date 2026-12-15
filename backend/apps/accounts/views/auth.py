@@ -62,8 +62,6 @@ class LoginView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
-        # refresh는 응답 바디로 내려주지 않고 httpOnly 쿠키로만 준다 — access와
-        # user 정보만 바디에 남긴다.
         refresh = response.data.pop("refresh", None)
         if refresh:
             set_refresh_cookie(response, refresh)
@@ -71,9 +69,7 @@ class LoginView(TokenObtainPairView):
 
 
 class TokenRefreshView(BaseTokenRefreshView):
-    """refresh token을 요청 바디가 아니라 httpOnly 쿠키에서 읽고,
-    로테이션된 새 refresh도 다시 쿠키로 심어준다 (바디에는 access만 남김).
-    """
+    """refresh를 httpOnly 쿠키에서 읽고, 새 refresh도 쿠키로 심는다(바디엔 access만)."""
 
     serializer_class = CookieTokenRefreshSerializer
     throttle_scope = "auth-token-refresh"
@@ -125,8 +121,6 @@ class LogoutView(APIView):
     def post(self, request):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        # 바디에 refresh가 오면(테스트, 쿠키 도입 전 클라이언트) 그쪽을 쓰고,
-        # 없으면 쿠키 값을 쓴다.
         raw_refresh = serializer.validated_data.get("refresh") or request.COOKIES.get(
             settings.JWT_REFRESH_COOKIE_NAME, ""
         )
@@ -167,7 +161,7 @@ class PasswordResetRequestView(APIView):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         request_password_reset(email=serializer.validated_data["email"])
-        # 가입 여부와 무관하게 항상 같은 응답을 준다 (이메일 존재 여부 노출 방지).
+        # 가입 여부를 노출하지 않게 항상 같은 응답을 준다.
         return Response({"detail": "비밀번호 재설정 메일을 보냈습니다."})
 
 
@@ -211,8 +205,7 @@ class KakaoLoginView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except InactiveKakaoUser:
-            # 401이 아니라 403 — 프론트 axios 인터셉터가 401을 "access 만료"로
-            # 보고 refresh 재발급을 시도하기 때문에, 그 경로를 타지 않게 한다.
+            # 401이면 프론트가 access 만료로 보고 재발급을 시도해서 403으로 준다.
             return Response(
                 {"detail": "비활성화된 계정입니다. 관리자에게 문의해주세요."},
                 status=status.HTTP_403_FORBIDDEN,

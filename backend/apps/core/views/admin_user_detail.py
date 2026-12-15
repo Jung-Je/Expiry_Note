@@ -9,11 +9,9 @@ from apps.core.services import get_admin_user_detail
 
 
 class AdminUserDetailSummaryView(APIView):
-    """회원 한 명의 등록 항목 수·결제·문의·관리자 작업 이력을 한 번에 내려준다.
+    """회원 한 명의 항목 수·결제·문의·관리자 작업 이력을 한 번에 내려 준다.
 
-    계정 상태 변경(auth/admin/users/<id>/)이나 플랜 부여
-    (billing/admin/users/<id>/subscription/)는 각 앱의 엔드포인트가 맡고,
-    여기는 여러 앱에 걸친 조회만 한다.
+    계정 상태 변경과 플랜 부여는 각 앱의 엔드포인트가 맡고, 여기는 조회만 한다.
     """
 
     permission_classes = [IsAdminUser]

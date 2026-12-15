@@ -1,9 +1,7 @@
-"""만료 항목 목록 조회/필터링 관련 비즈니스 로직.
+"""만료 항목 목록의 필터링.
 
-이 리소스의 생성/수정/삭제는 특별한 규칙 없이 단순한 row 단위 처리라 뷰(와
-serializer)에 그대로 둔다. 필터링만 여러 선택적 쿼리 파라미터를 계산된
-(DB에 없는) status와 조합해야 해서, 뷰에서 뽑아낼 가치가 있는 유일한
-로직이다.
+생성·수정·삭제는 serializer와 뷰가 맡고, 여기엔 여러 쿼리 파라미터를 계산된 status와
+조합하는 필터만 둔다.
 """
 
 from datetime import date as date_type
@@ -24,8 +22,7 @@ from apps.items.services.occurrences import (
 
 
 def _parse_date(value: str) -> date_type | None:
-    # parse_date는 형식이 안 맞으면 None을 주지만, 형식은 맞는데 없는 날짜
-    # ("2026-13-45")면 ValueError를 던진다 — 둘 다 "필터 무시"로 통일한다.
+    # 형식은 맞는데 없는 날짜("2026-13-45")는 ValueError라 None과 같이 무시한다.
     try:
         return parse_date(value)
     except ValueError:
@@ -33,8 +30,16 @@ def _parse_date(value: str) -> date_type | None:
 
 
 def parse_month(value: str | None) -> date_type | None:
-    """`YYYY-MM`을 그 달 1일로. 형식이 틀리거나 항목 날짜로 받는 연도 범위 밖이면
-    None(필터 무시) — 9999-12 같은 값으로 다음 달(10000년)을 계산하다 500이 나지 않게."""
+    """`YYYY-MM`을 그 달 1일로 바꾼다.
+
+    9999-12 같은 값으로 다음 달(10000년)을 계산하다 500이 나지 않게 범위 밖 연도는 거른다.
+
+    Args:
+        value: "YYYY-MM" 문자열.
+
+    Returns:
+        그 달 1일. 형식이 틀리거나 연도가 범위 밖이면 None(필터 무시).
+    """
     month_start = _parse_date(f"{value}-01") if value else None
     if month_start is None or not MIN_DATE_YEAR <= month_start.year <= MAX_DATE_YEAR:
         return None
@@ -50,6 +55,21 @@ def filter_items(
     date: str | None = None,
     month: str | None = None,
 ) -> QuerySet[ExpiryItem]:
+    """목록 쿼리 파라미터로 항목을 거른다. 알 수 없거나 잘못된 값은 무시한다.
+
+    Args:
+        queryset: 사용자의 항목 쿼리셋.
+        category: 카테고리 값.
+        status: expired/urgent/upcoming/normal.
+        search: 제목 검색어.
+        date: "YYYY-MM-DD". 그 날이 만료일인 항목.
+        month: "YYYY-MM". 그 달에 결제(만료)가 있는 항목. 매월/매년 항목은 다음
+            결제일이 다른 달이어도 그 달에 결제가 있으면 들어간다(대시보드 "이번 달 예정
+            금액"과 같은 기준).
+
+    Returns:
+        걸러진 쿼리셋.
+    """
     if category:
         queryset = queryset.filter(category=category)
 
@@ -57,19 +77,11 @@ def filter_items(
         queryset = queryset.filter(title__icontains=search)
 
     if date:
-        # 아래의 인식 못한 category/status와 같은 "무시하고 에러 내지 않기"
-        # 방식 — 형식이 잘못된 날짜는 그냥 날짜 필터를 적용하지 않을 뿐,
-        # DB 레이어에서 500이 나지 않는다.
         parsed_date = _parse_date(date)
         if parsed_date:
             queryset = queryset.filter(expiry_date=parsed_date)
 
     if month:
-        # "YYYY-MM" — 대시보드 "이번 달 예정 금액" 카드가 합산한 항목을 목록
-        # 화면에서 그대로 보여주기 위한 필터. services/stats.py의 월별 합계와 같은
-        # 기준: 그 달에 결제(만료)가 일어나는 항목 — 매월/매년 항목은 다음 결제일이
-        # 다른 달이어도 그 달에 결제가 있으면 포함한다(services/occurrences.py).
-        # 목록 화면에 그 달의 결제일로 보여주는 건 뷰가 `place_in_month`로 한다.
         month_start = parse_month(month)
         if month_start:
             month_end = add_months(month_start, 1)

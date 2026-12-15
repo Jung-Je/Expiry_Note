@@ -8,9 +8,7 @@ from apps.accounts.serializers.auth import UserSerializer
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """이메일 기반 로그인. USERNAME_FIELD가 email이라 필드명은 그대로 유지하고,
-    응답에 사용자 정보만 얹어서 프론트가 로그인 직후 바로 쓸 수 있게 한다.
-    """
+    """이메일 로그인. 응답에 사용자 정보를 얹어 프론트가 로그인 직후 바로 쓰게 한다."""
 
     def validate(self, attrs: dict) -> dict:
         data = super().validate(attrs)
@@ -19,11 +17,10 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class CookieTokenRefreshSerializer(TokenRefreshSerializer):
-    """refresh를 요청 바디가 아니라 httpOnly 쿠키에서 읽는다.
+    """refresh를 httpOnly 쿠키에서 읽는다.
 
-    바디에 refresh가 오면(테스트, 서버-투-서버 호출 등 쿠키가 없는 상황)
-    그쪽을 우선하고, 없으면 쿠키 값을 쓴다. 뷰(views/auth.py)에서 응답의
-    새 refresh를 다시 쿠키로 심어준다.
+    바디에 refresh가 오면(테스트, 쿠키가 없는 호출) 그쪽을 먼저 쓴다. 새 refresh는 뷰가
+    다시 쿠키로 심는다.
     """
 
     refresh = serializers.CharField(required=False)
@@ -35,8 +32,5 @@ class CookieTokenRefreshSerializer(TokenRefreshSerializer):
         try:
             return super().validate(attrs)
         except ObjectDoesNotExist as exc:
-            # 토큰 서명 자체는 유효한데 그 안의 유저가 더 이상 존재하지 않는
-            # 경우(회원 탈퇴 후에도 브라우저에 남아있는 refresh 쿠키 등).
-            # simplejwt가 User.DoesNotExist를 그대로 던져 500이 나는 걸 막고,
-            # 다른 무효 토큰과 똑같이 401로 처리한다.
+            # 탈퇴한 사용자의 refresh 쿠키 — simplejwt의 DoesNotExist(500) 대신 401로.
             raise TokenError("User not found") from exc

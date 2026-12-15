@@ -6,7 +6,7 @@ from apps.core.services import get_admin_overview
 
 
 class AdminOverviewView(APIView):
-    """관리자 대시보드 — 회원/매출/구독 현황 요약. 스태프 계정만 접근 가능."""
+    """관리자 대시보드의 회원·매출·구독 요약(스태프만)."""
 
     permission_classes = [IsAdminUser]
 

@@ -1,8 +1,6 @@
 """인증 관련 이메일 발송.
 
-로컬 dev 기본값은 콘솔 백엔드라 실제로 메일이 나가지 않고 런서버 콘솔에
-출력된다. 실제 발신은 Gmail SMTP를 쓴다 — `config/settings/base.py`의
-"Email" 절, `backend/README.md` 참고.
+로컬은 콘솔 백엔드라 메일 대신 콘솔에 찍히고, 운영은 Gmail SMTP로 보낸다.
 """
 
 from django.conf import settings

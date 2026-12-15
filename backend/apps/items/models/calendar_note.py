@@ -5,9 +5,7 @@ from django.db import models
 class CalendarNote(models.Model):
     """일정 화면 달력에서 특정 날짜에 남기는 자유 메모.
 
-    만료 항목(ExpiryItem)과 달리 등록된 항목과 무관하게, 그냥 그 날짜에
-    대한 개인 메모(예: "병원 예약", "카드 결제일")를 남기고 싶을 때 쓴다.
-    날짜 하나당 메모 하나만 남길 수 있다(같은 날짜에 또 저장하면 덮어씀).
+    항목과 무관한 그 날의 메모(예: "병원 예약")다. 날짜마다 하나이고 다시 저장하면 덮어쓴다.
     """
 
     user = models.ForeignKey(

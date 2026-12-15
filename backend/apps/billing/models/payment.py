@@ -4,7 +4,11 @@ from apps.billing.models.subscription import Subscription
 
 
 class Payment(models.Model):
-    """구독 결제 시도 1건 — 성공/실패 상관없이 전부 기록한다(결제 내역/영수증용)."""
+    """구독 결제 시도 한 건. 결제 내역용으로 성공과 실패를 모두 기록한다.
+
+    Attributes:
+        payment_key: 토스 결제 키. 성공한 결제만 채워진다.
+    """
 
     class Status(models.TextChoices):
         SUCCEEDED = "succeeded", "성공"
@@ -18,7 +22,6 @@ class Payment(models.Model):
     amount = models.PositiveIntegerField()
     status = models.CharField(max_length=20, choices=Status.choices)
 
-    # 토스페이먼츠 쪽 식별자. 성공한 결제만 payment_key가 채워진다.
     order_id = models.CharField(max_length=64, unique=True)
     toss_payment_key = models.CharField(max_length=200, blank=True)
     failure_reason = models.CharField(max_length=255, blank=True)

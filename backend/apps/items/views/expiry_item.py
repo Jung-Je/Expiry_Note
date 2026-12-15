@@ -26,13 +26,12 @@ class ExpiryItemListCreateView(generics.ListCreateAPIView):
         )
 
     def list(self, request, *args, **kwargs):
+        """항목 목록. `?month=YYYY-MM`이면 반복 항목을 그 달의 결제일로 펼쳐 보여 준다."""
         month_start = parse_month(request.query_params.get("month"))
         if month_start is None:
             return super().list(request, *args, **kwargs)
 
-        # "이번 달" 목록: 매월/매년 항목은 다음 결제일이 아니라 그 달의 결제일로 보인다.
-        # 상태 필터도 그 날짜 기준으로 적용해야 화면 표시와 어긋나지 않아서, 여기선
-        # 상태 필터 없이 고른 뒤 펼친 결과에 적용한다.
+        # 상태 필터는 펼친 결제일 기준이어야 화면과 같아서, 펼친 뒤에 적용한다.
         items = filter_items(
             ExpiryItem.objects.filter(user=request.user),
             category=request.query_params.get("category"),

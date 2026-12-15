@@ -82,7 +82,7 @@ class PaymentListView(generics.ListAPIView):
 
 
 class AdminPaymentListView(generics.ListAPIView):
-    """관리자 화면의 결제 내역. 전체 유저 대상, 스태프 계정만 접근 가능."""
+    """관리자 화면의 결제 내역(전체 사용자, 스태프만)."""
 
     permission_classes = [IsAdminUser]
     serializer_class = AdminPaymentSerializer
@@ -91,8 +91,7 @@ class AdminPaymentListView(generics.ListAPIView):
 
 
 class AdminUserSubscriptionView(APIView):
-    """관리자가 결제 없이 특정 유저의 플랜을 바꾼다(무료로 내리기 포함).
-    스태프 계정만 접근 가능."""
+    """관리자가 결제 없이 사용자의 플랜을 바꾼다(무료로 내리기 포함, 스태프만)."""
 
     permission_classes = [IsAdminUser]
 
@@ -109,7 +108,6 @@ class AdminUserSubscriptionView(APIView):
             )
         except SubscriptionError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        # 같은 내용으로 다시 저장한 경우는 한 일이 없으므로 기록하지 않는다.
         if _grant_state(subscription) != before:
             record_admin_action(
                 actor=request.user,

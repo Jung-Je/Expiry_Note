@@ -49,8 +49,7 @@ class TestAdminOverviewAPI:
 class TestGetAdminOverview:
     @pytest.mark.django_db
     def test_counts_users_without_a_subscription_row_as_free(self, db):
-        # Subscription은 유저가 요금제 화면을 처음 열 때 지연 생성되므로,
-        # 방금 가입한 유저는 Subscription 행이 아예 없다.
+        # 방금 가입한 사용자는 구독 행이 없다(처음 조회할 때 생긴다).
         User.objects.create_user(
             email="fresh@example.com", password="a-strong-pass-1", name="새유저"
         )

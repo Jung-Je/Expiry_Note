@@ -1,8 +1,4 @@
-"""문의 접수 알림 메일.
-
-apps/accounts/services/email.py와 같은 방식(Django send_mail) — 실제 발신은
-EMAIL_BACKEND 설정을 따른다.
-"""
+"""문의 접수 알림 메일. 발신 방식은 EMAIL_BACKEND 설정을 따른다."""
 
 from django.conf import settings
 from django.core.mail import send_mail

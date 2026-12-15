@@ -5,8 +5,7 @@ from apps.billing.services.subscription import PAID_PLANS, PLAN_ITEM_LIMIT
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
-    # 설정>요금제/사이드바 하단에 "N/5개 사용" 같은 실사용량을 보여주기 위한 값.
-    # apps.items를 여기서 직접 참조하지 않도록(순환 임포트 방지) 메서드 안에서만 import한다.
+    # apps.items는 순환 import를 피하려고 메서드 안에서 import한다.
     item_count = serializers.SerializerMethodField()
     item_limit = serializers.SerializerMethodField()
 
@@ -33,8 +32,6 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
 
 class StartSubscriptionSerializer(serializers.Serializer):
-    # 프론트가 토스 JS SDK(payment.requestBillingAuth())로 카드 등록을 마치고
-    # 리다이렉트로 받은 일회성 인증 키. billing_key 교환은 백엔드가 한다.
     auth_key = serializers.CharField()
     plan = serializers.ChoiceField(choices=sorted(PAID_PLANS))
 
@@ -44,7 +41,7 @@ class ChangePlanSerializer(serializers.Serializer):
 
 
 class AdminGrantPlanSerializer(serializers.Serializer):
-    """관리자가 유저에게 플랜을 부여할 때의 입력. period_end를 비우면 기간 제한 없음."""
+    """관리자가 플랜을 줄 때의 입력. period_end를 비우면 기간 제한이 없다."""
 
     plan = serializers.ChoiceField(choices=Subscription.Plan.choices)
     period_end = serializers.DateField(required=False, allow_null=True)
@@ -65,7 +62,7 @@ class PaymentSerializer(serializers.ModelSerializer):
 
 
 class AdminPaymentSerializer(serializers.ModelSerializer):
-    """관리자 화면의 결제 내역. 전체 유저 대상, 읽기 전용."""
+    """관리자 화면의 결제 내역(전체 사용자, 읽기 전용)."""
 
     user_email = serializers.EmailField(source="subscription.user.email", read_only=True)
     plan = serializers.CharField(source="subscription.plan", read_only=True)

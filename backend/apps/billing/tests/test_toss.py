@@ -1,4 +1,4 @@
-"""토스페이먼츠 API 클라이언트 — 실제 네트워크 호출은 전부 모킹한다."""
+"""토스페이먼츠 API 클라이언트 테스트. 네트워크 호출은 모두 모킹한다."""
 
 import base64
 from unittest.mock import patch

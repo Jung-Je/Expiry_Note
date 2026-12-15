@@ -53,8 +53,7 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
         return _validate_year_range(value)
 
     def validate_contract_end_date(self, value):
-        # 약정 종료일이 expiry_date보다 빠른 건 막지 않는다 — 약정은 이미
-        # 끝났지만 매달 결제는 계속되는 구독이 실제로 있는 경우다.
+        # expiry_date보다 빨라도 막지 않는다(약정은 끝났지만 결제는 이어지는 구독).
         return _validate_year_range(value)
 
     def validate_notify_days_before(self, value):
@@ -64,6 +63,7 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """항목을 만들고, 지난 날짜로 등록했으면 그 결제를 기록하고 다음 결제일로 넘긴다."""
         validated_data["billing_day"] = validated_data["expiry_date"].day
         item = super().create(validated_data)
         settle_past_due(item, record_entered=True)
@@ -71,19 +71,24 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        # 사용자가 결제일을 실제로 바꿨을 때만 결제 일을 다시 맞춘다. 수정 폼은 날짜를
-        # 늘 함께 보내므로, 2월에 28일로 당겨진 상태에서 메모만 고쳐도 31일 기준이
-        # 28일로 바뀌는 일을 막는다. 지난 결제는 결제 기록에 있어서 건드리지 않는다.
+        """항목을 고치면서 결제 기록과 다음 결제일을 맞춘다.
+
+        - 결제 일(`billing_day`)은 날짜가 실제로 바뀌었을 때만 다시 맞춘다. 수정 폼은
+          날짜를 늘 함께 보내서, 2월에 28일로 당겨진 상태로 메모만 고쳐도 31일 기준이
+          바뀌면 안 된다.
+        - 결제일이 지났는데 아직 넘기기 전(자정~00:05, 스케줄러 정지)이면 넘김 작업 대신
+          지난 결제를 먼저 기록한다. 날짜나 주기를 고치면 화면에 보이던 결제 하나만
+          (그 뒤 주기는 추측), 지난 날짜로 고치면 입력한 정정 하나만 남긴다.
+        - 해지하면 그 전까지 지난 결제를 남기고 끝나는 날을 다음 결제일로 둔다. 결제일
+          당일 해지는 갱신 전에 막은 것으로 보고 기록하지 않는다.
+        - 저장 뒤 지난 날짜가 된 항목(1회성 → 매월, 해지 기간을 건너뛴 재개, 지난 날짜로
+          고침)은 바로 다음 결제일로 넘긴다.
+        """
         new_date = validated_data.get("expiry_date")
         date_changed = new_date is not None and new_date != instance.expiry_date
         if date_changed:
             validated_data["billing_day"] = new_date.day
 
-        # 결제일이 지났는데 아직 넘기기 전(자정~00:05, 스케줄러 정지)인 항목은 지난 결제를
-        # 먼저 기록한다 — 넘김 작업이 할 일을 여기서 대신(아래에서 넘기면 넘김 작업은
-        # 이 항목을 다시 보지 않는다). 결제일을 고쳐도 원래 일정에서 지나간 결제는 낸 결제다.
-        # 결제일이나 주기를 고치면 화면에 보이던 그 결제일(가장 앞의 것) 하나만 남긴다 —
-        # 사용자가 갖고 있던 일정으로 이미 지난 결제이고, 그 뒤 주기는 추측이다.
         today = timezone.localdate()
         cycle_changed = validated_data.get("billing_cycle", instance.billing_cycle) != (
             instance.billing_cycle
@@ -95,9 +100,7 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
         ):
             passed = passed_billing_dates(instance, today=today)[0]
             if date_changed and new_date < today:
-                # 지난 날짜로 고친 건 그 결제의 정정이다 — 입력한 날짜 하나만 남긴다
-                # (아래 settle_past_due가 기록).
-                passed = []
+                passed = []  # 정정한 날짜는 아래 settle_past_due가 기록한다.
             elif date_changed or cycle_changed:
                 passed = passed[:1]
             record_payments(instance, passed)
@@ -109,19 +112,11 @@ class ExpiryItemSerializer(serializers.ModelSerializer):
             and instance.billing_cycle in CYCLE_MONTHS
             and not date_changed
         ):
-            # 해지 전에 지나간 결제(넘기기 전이었던 것)는 낸 결제로 남기고, 서비스가 끝나는
-            # 날은 그 다음 결제일로 둔다. 결제일 당일 해지는 갱신 전에 막은 것으로 본다 —
-            # 결제 전 알림을 받고 해지하는 게 이 앱의 쓰임이라서. 그날 결제는 기록하지 않고
-            # 끝나는 날도 그날 그대로다.
             passed, next_date = passed_billing_dates(instance, today=today)
             if passed:
-                # 주기를 같이 바꾸면 옛 일정의 그 뒤 주기는 추측이다(위와 같은 규칙).
                 record_payments(instance, passed[:1] if cycle_changed else passed)
                 validated_data["expiry_date"] = next_date
 
         item = super().update(instance, validated_data)
-        # 지난 날짜가 된 매월/매년 항목(1회성 → 매월로 바꿈, 해지 기간에 결제일을 건너뛰고
-        # 다시 켬, 지난 날짜로 고침)은 바로 다음 결제일로 넘긴다. 사용자가 지난 날짜를
-        # 직접 입력했을 때만 그 결제를 기록한다.
         settle_past_due(item, record_entered=date_changed)
         return item

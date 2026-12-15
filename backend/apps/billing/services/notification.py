@@ -1,8 +1,4 @@
-"""관리자가 요금제를 바꿨을 때 그 유저에게 보내는 인앱 알림.
-
-apps.support의 문의 답변 알림과 같은 방식 — 항목(item)과 무관한 알림이라
-item/for_date는 비워둔다.
-"""
+"""관리자가 요금제를 바꿨을 때 보내는 인앱 알림. 항목과 무관해서 item/for_date는 비운다."""
 
 from apps.billing.models import Subscription
 from apps.notifications.models import Notification

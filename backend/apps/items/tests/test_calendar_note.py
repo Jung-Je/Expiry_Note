@@ -72,7 +72,7 @@ class TestDeleteCalendarNote:
 
     @pytest.mark.django_db
     def test_deleting_a_nonexistent_note_does_not_error(self, user):
-        delete_calendar_note(user, note_date=date(2026, 8, 5))  # no error
+        delete_calendar_note(user, note_date=date(2026, 8, 5))
 
 
 class TestCalendarNoteAPI:

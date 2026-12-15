@@ -1,9 +1,6 @@
 """refresh token이 응답 바디가 아니라 httpOnly 쿠키로 오가는지 검증한다.
 
-access token만 응답 바디에 남고, refresh token은 Set-Cookie로만 내려가야
-한다. `rest_framework.test.APIClient`는 Django `Client`를 상속해 쿠키
-jar를 유지하므로, 로그인 응답에서 심어진 쿠키가 같은 client의 다음 요청에
-자동으로 실린다 — 브라우저 동작과 동일하게 테스트할 수 있다.
+APIClient는 쿠키를 유지해서 로그인 때 심은 쿠키가 다음 요청에 실린다(브라우저와 같다).
 """
 
 from unittest.mock import patch
@@ -66,9 +63,7 @@ def test_token_refresh_without_cookie_or_body_is_rejected():
 
 @pytest.mark.django_db
 def test_token_refresh_for_deleted_user_returns_401_not_500(user):
-    # 서명은 유효한 refresh token인데 그 유저가 이미 탈퇴한 경우 — 브라우저에
-    # 남아있는 쿠키로 재발급을 시도하면(예: AuthProvider의 마운트 시 조용한
-    # 재로그인) simplejwt가 User.DoesNotExist를 그대로 던져 500이 나던 버그.
+    # 탈퇴한 사용자의 쿠키로 재발급하면 simplejwt가 DoesNotExist를 던져 500이 나던 버그.
     client = APIClient()
     login_response = client.post(
         "/api/v1/auth/login/", {"email": user.email, "password": "right-strong-pass-1"}

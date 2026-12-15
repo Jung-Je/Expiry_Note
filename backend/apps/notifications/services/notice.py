@@ -1,8 +1,4 @@
-"""관리자가 여러 회원에게 한꺼번에 보내는 공지(인앱 알림).
-
-점검 안내처럼 항목(item)과 무관한 알림이라 item/for_date는 비워둔다.
-이메일은 보내지 않는다 — 문의 답변 알림과 같은 방식.
-"""
+"""관리자가 여러 회원에게 한꺼번에 보내는 공지(인앱 알림, 이메일 없음)."""
 
 from django.db.models import Q, QuerySet
 
@@ -22,12 +18,11 @@ _BULK_BATCH_SIZE = 500
 
 
 def _recipients(audience: str) -> QuerySet[User]:
-    # 비활성화된 계정은 로그인할 수 없어 알림을 볼 일이 없다.
     users = User.objects.filter(is_active=True)
     if audience == AUDIENCE_ALL:
         return users
     if audience == "free":
-        # 구독 행은 요금제 화면을 처음 열 때 생기므로, 없는 유저도 무료다.
+        # 구독 행이 없는 사용자도 무료다.
         return users.filter(Q(subscription__isnull=True) | Q(subscription__plan="free"))
     return users.filter(subscription__plan=audience)
 
