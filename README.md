@@ -1,241 +1,217 @@
 # 만료노트
 
-> 계약, 구독, 보증 등 놓치기 쉬운 만료 일정을 한곳에서 관리하고 알림받는 웹 서비스
+> 구독, 계약, 보증, 멤버십처럼 놓치기 쉬운 만료일과 결제일을 한곳에서 관리하고 미리 알림받는 웹 서비스
 
-## 프로젝트 소개
+> **현재 상태**: 2026년 10월 AWS EC2에 배포해 운영했고, 지금은 서버를 내려 두었습니다. 유료 플랜 결제는 구현과 테스트 결제 검증까지 마쳤지만, 사업자 등록 전이라 신규 가입은 막아 두었습니다.
 
-만료노트는 일상에서 관리하기 어려운 각종 만료일과 결제 일정을 등록하고 관리하는 서비스입니다.
+## 소개
 
-사용자는 계약, 구독, 보증, 멤버십 등의 정보를 등록하고 만료일 또는 결제일이 다가오기 전에 알림을 받을 수 있습니다.
+정기 구독 결제일, 계약 갱신일, 제품 보증 만료일은 여러 서비스와 문서에 흩어져 있어 한 번에 확인하기 어렵습니다. 그러다 보니 쓰지 않는 구독이 자동 결제되거나 갱신 시기를 놓치기 쉽습니다.
 
-웹 브라우저만 있으면 PC와 휴대폰 어디서든 일정을 확인하고 관리할 수 있습니다.
-
-> 현재 운영 서버는 내려가 있어 서비스 주소로 접속할 수 없습니다. 배포 방법은 [`docs/deployment.md`](docs/deployment.md)를 참고해 주세요.
-
-## 개발 배경
-
-일상에서는 다음과 같은 날짜를 놓치기 쉽습니다.
-
-- 정기 구독 결제일
-- 계약 종료일 및 갱신일
-- 제품 보증 만료일
-- 멤버십 만료일
-- 보험 및 각종 서비스 갱신일
-
-이러한 일정은 여러 서비스와 문서에 흩어져 있어 한 번에 확인하기 어렵습니다.
-
-만료노트는 흩어진 만료 일정을 하나의 서비스에서 관리하고, 필요한 시점에 알림을 제공하여 불필요한 결제나 갱신 누락을 줄이는 것을 목표로 합니다.
-
-## 주요 사용자
-
-- 여러 정기 구독 서비스를 이용하는 사용자
-- 계약 종료일과 갱신일을 관리해야 하는 사용자
-- 제품 보증기간을 기록하고 싶은 사용자
-- 멤버십과 보험 갱신일을 놓치고 싶지 않은 사용자
-- 만료 일정을 한곳에서 관리하고 싶은 사용자
-
-## MVP 주요 기능
-
-### 회원 인증
-
-- 이메일 회원가입
-- 이메일 로그인
-- 이메일 인증
-- 비밀번호 재설정
-- 카카오 소셜 로그인
-
-> Google 소셜 로그인은 MVP에 포함하지 않으며 출시 이후 추가할 예정입니다.
-
-### 만료 항목 관리
-
-- 만료 항목 등록
-- 만료 항목 목록 조회
-- 만료 항목 상세 조회
-- 만료 항목 수정
-- 만료 항목 삭제
-- 항목 유형별 분류
-- 검색 및 필터
-- 만료 임박 상태 표시
-- 해지 페이지 링크 저장, 해지 완료 표시
-
-### 일정 관리
-
-- 월별 일정 확인
-- 날짜별 만료 항목 확인
-- 만료일 및 결제일 관리
-- 예정된 일정 확인
-- 날짜별 메모
-
-### 알림
-
-- 만료 예정 알림
-- 결제 예정 알림
-- 항목별 알림 시점 설정
-- 인앱 알림(문의 답변, 요금제 변경, 공지 포함)
-
-### 통계
-
-- 등록 항목 요약
-- 유형별 항목 통계
-- 월별 결제 금액 확인
-- 만료 예정 항목 통계
-
-### 문의
-
-- 1:1 문의 작성 및 내 문의 내역 확인
-- 답변이 달리면 인앱 알림, 알림에서 해당 문의 상세로 바로 이동
-
-### 설정
-
-- 프로필 관리
-- 계정 및 보안 설정
-- 요금제 확인
-- 로그아웃 및 회원 탈퇴
-
-### 관리자
-
-관리자 계정(`is_staff`)만 접근할 수 있는 화면입니다.
-
-- 개요 대시보드(회원·구독·매출 현황, 확인이 필요한 항목)
-- 회원 목록·상세, 계정 비활성화, 결제 없이 요금제 부여
-- 전체 결제 내역
-- 문의 답변
-- 공지 발송(인앱 알림)
-- 관리자 작업 기록
-
-## 요금제
-
-3단계 요금제로 운영합니다. 플랜마다 다른 건 등록 가능한 만료 항목 개수뿐이며, 알림·일정·통계는 모든 플랜에서 동일하게 제공합니다.
-
-| 플랜 | 가격 | 항목 등록 개수 |
-| --- | --- | --- |
-| 무료 | 0원 | 최대 5개 |
-| 베이직 | 월 4,900원 | 최대 15개 |
-| 프로 | 월 9,900원 | 무제한 |
-
-- 베이직/프로는 월간 결제 방식이며 언제든 해지할 수 있습니다(해지해도 이미 낸 결제 주기가 끝날 때까지는 유지).
-- 베이직 ↔ 프로 전환은 카드를 다시 등록할 필요 없이 즉시 적용됩니다.
-
-> 가격은 현재 기획 단계이며, 실제 출시 전 최종 확정할 예정입니다.
-
-> 유료 플랜(베이직/프로) 결제 기능은 구현이 끝났지만, 사업자 등록 전까지는 신규 가입을 열지 않습니다. 초기 배포는 무료 플랜만 제공하며, 사업자 등록 완료 후 순차적으로 오픈할 예정입니다.
-
-## 출시 이후 추가 예정 기능
-
-### Google 소셜 로그인
-
-Google 계정을 이용한 회원가입과 로그인 기능을 출시 이후 추가할 예정입니다.
-
-### 가족 공유
-
-가족 구성원을 초대하여 계약과 만료 일정을 함께 관리하는 기능입니다.
-
-MVP에서는 우선순위에서 제외하며, 출시 이후 다음 기능과 함께 제공할 예정입니다.
-
-- 가족 그룹 생성
-- 가족 구성원 초대
-- 공유 항목 설정
-- 구성원별 접근 권한
-- 가족 공동 알림
-
-## 주요 사용자 흐름
-
-1. 이메일 또는 카카오 계정으로 가입합니다.
-2. 관리할 계약, 구독 또는 보증 항목을 등록합니다.
-3. 만료일과 원하는 알림 시점을 설정합니다.
-4. 홈과 일정 화면에서 예정된 만료일을 확인합니다.
-5. 만료일 또는 결제일이 다가오면 알림을 받습니다.
-
-## 화면 구성
-
-- 로그인 및 회원가입
-- 대시보드
-- 일정
-- 항목 목록
-- 항목 추가 · 수정
-- 항목 상세
-- 통계
-- 알림
-- 설정(프로필 · 문의 · 요금제 · 보안)
-- 문의 상세
-- 관리자(개요 · 회원 · 결제 · 문의 · 공지 · 작업 기록)
-
-## 디자인
-
-UI, 화면별 상세 상태, MVP 기능 범위와 출시 이후 로드맵은 Figma에서 관리합니다. Figma에는 초기에 함께 그린 모바일 앱 화면도 있지만, 현재는 웹만 운영합니다.
-
-- [Figma 디자인 확인하기](https://www.figma.com/design/W3MU0kZe0M2gjfsyGrAV84)
+만료노트는 이런 일정을 한곳에 모아 달력과 통계로 보여 주고, 원하는 시점에 알림을 보내 줍니다. 웹 서비스라 PC와 휴대폰 어디서든 쓸 수 있습니다.
 
 ## 기술 스택
 
-### 백엔드
+**백엔드**
 
-- Python
-- Django
-- Django REST Framework
-- uv (패키지 및 가상환경 관리)
+![Python 3.12](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Django 5.1](https://img.shields.io/badge/Django_5.1-092E20?style=for-the-badge&logo=django&logoColor=white)
+![DRF](https://img.shields.io/badge/DRF-A30000?style=for-the-badge&logo=django&logoColor=white)
+![SimpleJWT](https://img.shields.io/badge/SimpleJWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+![APScheduler](https://img.shields.io/badge/APScheduler-4B5563?style=for-the-badge)
+![Gunicorn](https://img.shields.io/badge/Gunicorn-499848?style=for-the-badge&logo=gunicorn&logoColor=white)
+![uv](https://img.shields.io/badge/uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)
 
-### 데이터베이스 및 인프라
+**프론트엔드**
 
-- PostgreSQL, Redis
-- 운영: AWS EC2 한 대에 Docker Compose(PostgreSQL, Redis, Django, 스케줄러, Caddy). Caddy가 HTTPS와 API 프록시, 빌드된 웹 프론트엔드 서빙을 함께 맡음
-- CI/CD: GitHub Actions — PR마다 린트·테스트·빌드, `main`에 머지되면 바뀐 쪽(백엔드/프론트엔드)만 자동 배포
-- 로컬 개발: 로컬에 설치한 PostgreSQL
+![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
+![React Hook Form](https://img.shields.io/badge/React_Hook_Form-EC5990?style=for-the-badge&logo=reacthookform&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-22B5BF?style=for-the-badge)
 
-### 웹 프론트엔드
+**데이터**
 
-- Vite, React, TypeScript
-- Tailwind CSS, React Router, TanStack Query, React Hook Form + Zod, Recharts
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis_7-DC382D?style=for-the-badge&logo=redis&logoColor=white)
 
-### 외부 서비스
+**인프라**
 
-- 카카오 로그인
-- 토스페이먼츠 자동결제(사업자 등록 전까지 운영에서는 막아 둠)
-- Gmail SMTP(인증·비밀번호 재설정 메일)
+![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Caddy](https://img.shields.io/badge/Caddy-1F88C0?style=for-the-badge&logo=caddy&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+
+**외부 서비스**
+
+![Kakao Login](https://img.shields.io/badge/Kakao_Login-FFCD00?style=for-the-badge&logo=kakaotalk&logoColor=000000)
+![Toss Payments](https://img.shields.io/badge/Toss_Payments-0064FF?style=for-the-badge)
+![Gmail SMTP](https://img.shields.io/badge/Gmail_SMTP-EA4335?style=for-the-badge&logo=gmail&logoColor=white)
+
+## 주요 기능
+
+**사용자**
+
+- **회원 인증**: 이메일 가입·로그인, 이메일 인증, 비밀번호 재설정, 카카오 로그인
+- **만료 항목 관리**: 등록·수정·삭제, 유형별 분류, 검색·필터, 해지 페이지 링크와 해지 완료 표시
+- **반복 결제**: 매월·매년 항목은 결제일이 지나면 결제를 기록하고 다음 결제일로 자동으로 넘김
+- **일정**: 월별 달력, 날짜별 항목과 메모
+- **알림**: 항목별 알림 시점 설정, 만료·결제 예정 인앱 알림, 문의 답변·공지 알림
+- **통계**: 월별 고정비, 카테고리별 지출, 만료 예정 항목
+- **설정**: 프로필, 화면 테마(라이트/다크), 1:1 문의, 요금제, 비밀번호 변경, 회원 탈퇴
+
+**관리자**(`is_staff` 전용)
+
+- 개요 대시보드(회원·구독·매출, 미답변 문의)
+- 회원 목록·상세, 계정 비활성화, 결제 없이 요금제 부여
+- 전체 결제 내역, 문의 답변, 공지 발송, 작업 기록
+
+**요금제**: 플랜마다 다른 건 등록할 수 있는 항목 개수뿐이고, 알림·일정·통계는 모든 플랜에서 같습니다.
+
+| 플랜 | 가격 | 항목 개수 |
+| --- | --- | --- |
+| 무료 | 0원 | 5개 |
+| 베이직 | 월 4,900원 | 15개 |
+| 프로 | 월 9,900원 | 무제한 |
+
+## 아키텍처
+
+```mermaid
+flowchart LR
+    user(["👤 사용자<br/>브라우저"])
+    gha["GitHub Actions<br/>CI · 배포"]
+
+    subgraph ec2["AWS EC2 · Docker Compose"]
+        caddy["Caddy<br/>HTTPS ·<br/>리버스 프록시"]
+        spa["React SPA<br/>정적 파일"]
+        api["Django + DRF<br/>gunicorn"]
+        scheduler["Scheduler<br/>APScheduler"]
+        db[("PostgreSQL")]
+        redis[("Redis")]
+    end
+
+    subgraph ext["외부 서비스"]
+        kakao["카카오 로그인"]
+        toss["토스페이먼츠"]
+        gmail["Gmail SMTP"]
+    end
+
+    user -- "HTTPS" --> caddy
+    caddy -- "example.com" --> spa
+    caddy -- "api.example.com" --> api
+    api --> db
+    api --> redis
+    scheduler --> db
+    api --> kakao
+    api --> toss
+    api --> gmail
+    scheduler -- "구독 갱신 청구" --> toss
+    gha -. "배포 (SSH · scp)" .-> ec2
+```
+
+- 프론트엔드(SPA)와 백엔드(REST API)는 완전히 분리되어 `/api/v1/`로만 통신합니다.
+- 스케줄러는 웹 서버와 별개 컨테이너로 돌며 결제일 넘김, 구독 갱신, 알림 생성, 토큰 정리를 맡습니다. 시작할 때 놓친 작업을 따라잡습니다.
+- 배포는 GitHub Actions가 바뀐 쪽(백엔드/프론트엔드)만 서버에 올립니다. 지금은 서버를 내려 두어 `main` 머지 시 자동 배포를 꺼 두었고, Actions 탭에서 수동으로 실행합니다.
+
+### 신경 쓴 부분
+
+- **토큰 보안**: access token은 메모리에만, refresh token은 JS가 읽을 수 없는 httpOnly 쿠키로만 주고받습니다. 재발급마다 refresh를 교체하고, 비밀번호 변경·탈퇴 시 모든 세션을 끊습니다.
+  → [`cookies.py`](backend/apps/accounts/cookies.py), [`token_revocation.py`](backend/apps/accounts/services/token_revocation.py), [`tokenStorage.ts`](frontend/src/features/auth/tokenStorage.ts), [`api.ts`](frontend/src/lib/api.ts)
+- **시크릿은 백엔드에만**: 카카오 토큰 교환과 토스 빌링키 발급·결제 승인은 전부 백엔드가 합니다. 프론트는 공개 키와 1회용 코드만 다룹니다.
+  → [`kakao.py`](backend/apps/accounts/services/kakao.py), [`toss.py`](backend/apps/billing/services/toss.py)
+- **반복 결제 계산**: 지난 결제는 그때 금액으로 기록해 두고, 앞으로의 결제만 주기대로 계산합니다. 결제일을 바꾸거나 해지했다 다시 켜도 지난 통계가 바뀌지 않습니다.
+  → [`recurring.py`](backend/apps/items/services/recurring.py), [`occurrences.py`](backend/apps/items/services/occurrences.py)
+- **외부 결제 API와 트랜잭션 분리**: 느린 토스 API 호출을 DB 트랜잭션 밖에 두고 단계마다 커밋합니다.
+  → [`subscription.py`](backend/apps/billing/services/subscription.py)
+
+결정 이유와 시행착오는 [`docs/progress.md`](docs/progress.md)에 정리되어 있습니다.
+
+## 시작하기
+
+### 필요한 것
+
+- Python 3.12, [uv](https://docs.astral.sh/uv/)
+- Node.js 22
+- PostgreSQL (로컬 설치, `expiry_note_dev` 데이터베이스)
+- Redis (선택, 통계 캐시용. 없어도 동작)
+
+### 설치와 실행
+
+```bash
+git clone https://github.com/Jung-Je/Expiry_Note.git
+cd Expiry_Note
+
+# 1. 환경 변수 파일 만들기 (git에 없음, 각 README의 예시를 복사)
+#    backend/.envs/.env.dev   → backend/README.md "로컬 개발 환경 설정"
+#    frontend/.envs/.env.dev  → frontend/README.md "로컬 개발 환경 설정"
+
+# 2. 개발용 데이터베이스 만들기 (DB 계정은 backend/.envs/.env.dev의 DB_USER와 같게)
+createdb expiry_note_dev
+
+# 3. 의존성 설치와 마이그레이션
+(cd backend && uv sync && uv run python manage.py migrate)
+(cd frontend && npm install)
+
+# 4. 백엔드와 프론트엔드 개발 서버를 함께 실행 (Ctrl+C로 같이 종료)
+scripts/dev.sh
+```
+
+브라우저에서 http://localhost:5173 을 엽니다. 백엔드는 http://localhost:8001 에서 실행됩니다.
+
+카카오 로그인, 결제, 실제 메일 발송은 각각 API 키가 있어야 동작합니다. 키가 없어도 이메일 가입과 나머지 기능은 쓸 수 있고, 메일은 백엔드 콘솔에 출력됩니다.
+
+## 테스트와 검사
+
+```bash
+scripts/check-all.sh          # 백엔드 포맷팅·린트·Django check + 프론트엔드 린트
+scripts/test.sh               # 백엔드 테스트 + 커버리지 (pytest)
+(cd frontend && npm run test) # 프론트엔드 테스트 (vitest)
+(cd frontend && npm run build) # 타입 검사 + 프로덕션 빌드
+```
+
+같은 검사가 push와 PR마다 [GitHub Actions](.github/workflows/ci.yml)에서 실행됩니다.
+
+## 배포
+
+운영 서버 한 대에 Docker Compose로 PostgreSQL, Redis, Django, 스케줄러, Caddy를 함께 올립니다. 서버 준비부터 실행, 업데이트까지의 절차는 [`docs/deployment.md`](docs/deployment.md)를 참고하세요.
 
 ## 프로젝트 구조
 
-모노레포로 관리합니다.
-
 ```
 Expiry_Note/
-├── backend/     # Django + DRF API 서버 (uv 관리)
-├── frontend/    # 웹 프론트엔드 (Vite + React, DRF API 연동)
-├── docs/        # 배포 절차, 진행 상황 등 프로젝트 문서
-└── scripts/     # 개발/검증용 스크립트 (dev.sh, check-all.sh 등)
+├── backend/                 # Django + DRF API 서버       → backend/README.md
+├── frontend/                # React + Vite SPA            → frontend/README.md
+├── docs/
+│   ├── deployment.md        # 운영 서버 배포 절차
+│   └── progress.md          # 작업 일지: 결정 이유, 함정, 남은 작업
+├── scripts/                 # dev.sh, check-all.sh 등 개발용 스크립트
+├── docker-compose.prod.yml  # 운영 배포용 Compose
+└── Caddyfile.example        # 운영용 Caddy 설정 템플릿
 ```
 
-백엔드 개발 환경 설정은 [backend/README.md](backend/README.md), 프론트엔드는 [frontend/README.md](frontend/README.md)를 참고하세요. 각자 `.envs/.env.dev`를 만든 뒤에는 `scripts/dev.sh`로 백엔드·프론트엔드 개발 서버를 한 번에 띄우고 Ctrl+C 한 번으로 같이 종료할 수 있습니다.
+## 로드맵
 
-## 프로젝트 목표
+- [ ] 유료 플랜 오픈 (사업자 등록 후 토스페이먼츠 운영 키 적용, 관리자 환불 처리)
+- [ ] Google 소셜 로그인
+- [ ] 가족 공유 (그룹 초대, 공유 항목, 구성원별 권한, 공동 알림)
 
-만료노트의 첫 번째 목표는 핵심 기능만 포함한 MVP를 2~3개월 안에 출시하는 것입니다.
+모바일 앱과 푸시 알림은 현재 범위에서 제외했습니다.
 
-MVP 출시를 통해 다음 경험을 확보하는 것을 목표로 합니다.
+## 디자인
 
-- 실제 사용자 확보
-- 사용자 피드백 수집
-- 웹 서비스 출시 경험
-- 유료 플랜(베이직/프로) 월간 결제를 통한 수익 모델 검증
-- 사용자 반응을 기반으로 한 기능 개선
+화면 설계와 화면별 상태는 [Figma](https://www.figma.com/design/W3MU0kZe0M2gjfsyGrAV84)에서 관리합니다. 초기에 함께 그린 모바일 앱 화면도 있지만, 현재는 웹만 운영합니다.
 
-## 개발 현황
+## 기여하기
 
-- [x] 서비스 아이디어 및 핵심 문제 정의
-- [x] UI 초안 작성(웹·앱)
-- [x] MVP와 출시 이후 기능 구분
-- [x] 초기 기능 명세서 작성
-- [x] 기술 스택 최종 확정 (웹 기준 — 모바일 앱은 현재 범위에서 제외)
-- [x] 백엔드 개발 (MVP 기능 전 영역 구현 완료 — 진행 상황은 [`docs/progress.md`](docs/progress.md) 참고)
-- [x] 웹 프론트엔드 개발 (전 화면 백엔드 API 연동 완료 — 진행 상황은 [`docs/progress.md`](docs/progress.md) 참고)
-- [x] 테스트 및 배포 (AWS EC2에 웹 서비스 배포 완료, 현재는 운영 중단 — 절차는 [`docs/deployment.md`](docs/deployment.md), 현황은 [`docs/progress.md`](docs/progress.md) 참고)
-
-## 문서
-
-- [배포 절차](docs/deployment.md)
-- [진행 상황](docs/progress.md)
-- 기능 명세서 · 화면 설계서 — 이 README의 기능/화면 절과 Figma로 관리하며, 별도 문서는 아직 없습니다.
+1. `main`에서 브랜치를 만듭니다 (`feature/…`, `fix/…`, `docs/…`).
+2. 커밋 전에 `scripts/check-all.sh`를 실행합니다.
+3. 커밋 메시지는 이모지 + 한국어 요약 형식을 씁니다 (예: `🐛 반복 결제가 두 번 잡히던 문제 수정`).
+4. `main`으로 PR을 열고, CI 통과를 확인한 뒤 머지합니다.
 
 ## 라이선스
 
-본 프로젝트의 라이선스 정책은 추후 결정할 예정입니다.
+[MIT](LICENSE)
