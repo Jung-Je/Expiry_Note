@@ -70,7 +70,7 @@
 - **Oracle Cloud에서 AWS로 변경**: Oracle 프리티어 ARM 셰이프가 한국 리전에서 용량 부족으로 자주 막혔습니다. AWS 프리티어는 영구 무료가 아니고 t3.micro RAM이 1GB라 스왑 1GB를 추가했습니다(자세한 내용은 `deployment.md`).
 - **프론트도 같은 서버의 Caddy가 서빙**: 도메인이 한글 IDN(`manggom.웹.한국`)인데 Vercel/Cloudflare 둘 다 `웹.한국`을 도메인 접미사로 인식하지 못해 연결할 수 없었습니다.
 - **정적 파일은 WhiteNoise**: nginx 없이 gunicorn이 직접 서빙합니다.
-- **CI/CD는 `main` push 기준**: 백엔드는 SSH로 `git pull && docker compose up -d --build`, 프론트는 GitHub 러너에서 빌드한 `dist/`를 scp로 올립니다.
+- **CI/CD는 `main` push 기준**(지금은 서버를 내려 두어 배포는 수동 실행만): 백엔드는 SSH로 `git pull && docker compose up -d --build`, 프론트는 GitHub 러너에서 빌드한 `dist/`를 scp로 올립니다.
 
 ### 관리자
 
@@ -107,5 +107,5 @@
 ## 다음에 이어서 하려면
 
 1. `git log --oneline -20`으로 최근 커밋을 보고, 루트 `README.md`의 "개발 현황"으로 기획 대비 위치를 확인합니다.
-2. 남은 작업은 대부분 사업자 등록 같은 외부 결정에 걸려 있어서, 무엇을 먼저 할지 정하고 시작하는 걸 추천합니다. 작업은 브랜치 → PR → `main` 병합 순서이고, 병합하면 자동 배포됩니다.
+2. 남은 작업은 대부분 사업자 등록 같은 외부 결정에 걸려 있어서, 무엇을 먼저 할지 정하고 시작하는 걸 추천합니다. 작업은 브랜치 → PR → `main` 병합 순서입니다. 서버를 내려 둔 지금은 자동 배포를 꺼 두었습니다(`deploy*.yml`의 `push` 트리거를 되살리면 다시 켜짐).
 3. UI를 다듬을 때는 루트 `README.md`의 "디자인"에 링크된 Figma에서 해당 화면 프레임을 열어 크기·색·여백을 직접 재서 반영합니다.
