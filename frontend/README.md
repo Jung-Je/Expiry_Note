@@ -31,7 +31,9 @@ Vite + React + TypeScript 기반 SPA입니다. 백엔드(Django + DRF)와는 완
    `.envs/.env.dev`:
 
    ```env
-   VITE_API_BASE_URL=http://localhost:8000/api/v1
+   # 백엔드 주소. scripts/dev.sh는 백엔드를 8001번으로 띄운다. runserver를 직접
+   # 실행했다면(기본 8000번) http://localhost:8000/api/v1로 바꾼다.
+   VITE_API_BASE_URL=http://localhost:8001/api/v1
 
    # 카카오 로그인용 JavaScript 키(카카오 디벨로퍼스 > 내 애플리케이션 >
    # 앱 설정 > 앱 키 > JavaScript 키). 같은 화면에서 이 도메인
