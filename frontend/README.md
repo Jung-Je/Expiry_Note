@@ -7,6 +7,7 @@ Vite + React + TypeScript 기반 SPA입니다. 백엔드(Django + DRF)와는 완
 - Vite, React 19, TypeScript
 - Tailwind CSS — 스타일링
 - React Router — 라우팅
+- axios — API 호출 (401 시 자동 토큰 재발급)
 - TanStack Query — 서버 상태(API 데이터) 캐싱
 - React Hook Form + Zod — 폼 상태 및 검증
 - Recharts — 통계 화면 차트
@@ -73,7 +74,7 @@ npm run preview   # 빌드 결과 미리보기
 src/
 ├── App.tsx                  # 라우터 + Provider 구성
 ├── main.tsx
-├── index.css                 # Tailwind import
+├── index.css                 # Tailwind import + 라이트/다크 색 변수
 ├── lib/
 │   └── api.ts                 # axios 인스턴스, 401 시 자동 토큰 재발급
 ├── features/
@@ -82,51 +83,68 @@ src/
 │   │   ├── context.ts
 │   │   ├── AuthContext.tsx
 │   │   ├── useAuth.ts
-│   │   ├── ProtectedRoute.tsx
+│   │   ├── ProtectedRoute.tsx    # 로그인 필요 화면 보호
+│   │   ├── AdminRoute.tsx        # 관리자(is_staff) 전용 화면 보호
 │   │   ├── tokenStorage.ts
 │   │   └── kakao.ts             # 카카오 JS SDK 로드 + Auth.authorize() 트리거
 │   ├── items/                  # 만료 항목 CRUD, 통계, 캘린더/날짜별 메모 API/훅
 │   │   ├── api.ts
+│   │   ├── hooks.ts
 │   │   ├── constants.ts          # 카테고리/상태/결제 주기/알림 시점 라벨·배지 스타일
 │   │   ├── format.ts             # 금액/D-day 포맷
-│   │   └── hooks.ts
+│   │   ├── formSchema.ts         # 항목 등록/수정 폼 Zod 스키마
+│   │   ├── ItemListRow.tsx       # 항목 목록 한 줄
+│   │   └── StatusDday.tsx        # 상태 배지 + D-day
 │   ├── notifications/          # 인앱 알림·알림 설정 API/훅
+│   ├── support/                # 1:1 문의 API/훅
+│   ├── billing/                # 요금제 구독/결제(토스페이먼츠 자동결제) API/훅
 │   │   ├── api.ts
-│   │   └── hooks.ts
-│   ├── support/                # 설정 > 문의 탭 1:1 문의 API/훅
-│   │   ├── api.ts
-│   │   └── hooks.ts
-│   └── billing/                # 요금제 구독/결제(토스페이먼츠 자동결제) API/훅
-│       ├── api.ts
-│       ├── hooks.ts
-│       └── toss.ts               # 토스 SDK 로드 + requestBillingAuth() 트리거
+│   │   ├── hooks.ts
+│   │   └── toss.ts               # 토스 SDK 로드 + requestBillingAuth() 트리거
+│   ├── admin/                  # 관리자 화면 API/훅, 라벨, 회원 표 셀
+│   └── theme/                  # 라이트/다크 테마(theme.ts), 차트 색(chartColors.ts)
 ├── components/
 │   ├── icons.tsx               # 인라인 SVG 아이콘 세트
 │   ├── layout/
 │   │   ├── AppLayout.tsx        # 로그인 후 공통 사이드바 셸
 │   │   └── AuthLayout.tsx       # 로그인/회원가입 등 인증 화면 스플릿 히어로 셸
-│   └── ui/                     # Modal/ConfirmDialog/Drawer/Toggle 등 공용 컴포넌트
+│   └── ui/                     # Modal/ConfirmDialog/Drawer/Pagination/SectionCard 공용 컴포넌트
 └── pages/                     # 화면 단위 (Figma 화면 구성 기준)
     ├── auth/
-    │   ├── LoginPage.tsx
-    │   ├── SignupPage.tsx
+    │   ├── AuthFlipPage.tsx          # 로그인(/login)·회원가입(/signup) 전환 화면
+    │   ├── LoginForm.tsx
+    │   ├── SignupForm.tsx
     │   ├── ForgotPasswordPage.tsx    # 비밀번호 재설정 요청
     │   ├── ResetPasswordPage.tsx     # 비밀번호 재설정 확인 (이메일 링크)
     │   ├── VerifyEmailPage.tsx       # 이메일 인증 확인 (이메일 링크)
     │   └── KakaoCallbackPage.tsx     # 카카오 로그인 콜백(/auth/kakao/callback)
-    ├── DashboardPage.tsx
-    ├── SchedulePage.tsx
+    ├── DashboardPage.tsx             # /
+    ├── SchedulePage.tsx              # /schedule
+    ├── ItemsPage.tsx                 # /items 항목 목록
     ├── ItemFormPage.tsx              # 등록(/items/new)·수정(/items/:id/edit) 겸용
-    ├── ItemDetailPage.tsx
-    ├── StatsPage.tsx
-    ├── NotificationsPage.tsx
-    ├── SettingsPage.tsx               # 프로필/알림/문의/요금제/보안 탭 (요금제는 /pricing에서 이 페이지로 통합됨)
-    └── billing/
-        ├── BillingSuccessPage.tsx    # 토스 카드 등록 성공 콜백(/billing/success)
-        └── BillingFailPage.tsx       # 토스 카드 등록 실패 콜백(/billing/fail)
+    ├── ItemDetailPage.tsx            # /items/:id
+    ├── StatsPage.tsx                 # /stats
+    ├── NotificationsPage.tsx         # /notifications
+    ├── SettingsPage.tsx              # /settings — 프로필/화면/문의/요금제/보안 탭
+    ├── InquiryDetailPage.tsx         # /inquiries/:id 문의 상세
+    ├── billing/
+    │   ├── BillingSuccessPage.tsx    # 토스 카드 등록 성공 콜백(/billing/success)
+    │   └── BillingFailPage.tsx       # 토스 카드 등록 실패 콜백(/billing/fail)
+    └── admin/                        # /admin 아래 관리자 화면 (AdminRoute로 보호)
+        ├── AdminOverviewPage.tsx     # 개요
+        ├── AdminUsersPage.tsx        # 회원 목록
+        ├── AdminUserDetailPage.tsx   # 회원 상세, 비활성화, 요금제 부여
+        ├── AdminPaymentsPage.tsx     # 전체 결제 내역
+        ├── AdminInquiriesPage.tsx    # 문의 답변
+        ├── AdminNoticesPage.tsx      # 공지 발송
+        └── AdminLogsPage.tsx         # 작업 기록
 ```
 
-로그인/회원가입/비밀번호 재설정/이메일 인증/카카오 로그인, 항목 CRUD, 대시보드, 일정, 통계, 알림, 설정(요금제/구독 포함), 문의 화면이 전부 백엔드 API와 연결돼 있습니다.
+로그인/회원가입/비밀번호 재설정/이메일 인증/카카오 로그인, 항목 CRUD, 대시보드, 일정, 통계, 알림, 설정(요금제/구독 포함), 문의, 관리자 화면이 전부 백엔드 API와 연결돼 있습니다.
+
+## 화면 테마
+
+설정의 "화면" 탭에서 시스템 설정 따르기/라이트/다크를 고를 수 있습니다. 고른 값은 계정이 아니라 브라우저 `localStorage`(`expiry-note:theme`)에 저장합니다. 색은 `<html data-theme="dark">`일 때 `index.css`의 색 변수를 바꾸는 방식으로 전환합니다. `index.html`의 인라인 스크립트가 React보다 먼저 같은 규칙으로 테마를 적용해서 첫 화면이 흰색으로 번쩍이지 않게 합니다. 규칙을 바꿀 때는 `features/theme/theme.ts`와 `index.html`을 같이 고쳐야 합니다.
 
 ## 인증 방식
 
