@@ -1,22 +1,25 @@
 # 앱 템플릿
 
-새 도메인 앱(`accounts`, `items`, `schedules`, `notifications`, `stats` 등)을 추가할 때 이 디렉터리를 복사해서 시작하세요. `_template`은 `INSTALLED_APPS`에 등록되지 않는, 복사 전용 예시입니다.
+새 도메인 앱을 추가할 때 이 디렉터리를 복사해서 시작하세요. 지금 있는 앱(`accounts`, `items`, `notifications`, `billing`, `support`, `core`)도 같은 구조를 따릅니다. `_template`은 `INSTALLED_APPS`에 등록되지 않는, 복사 전용 예시입니다.
 
 ## 사용법
 
+아래 예시는 새 앱 이름을 `families`(가족 공유)로 가정합니다. **이미 있는 앱 이름으로 복사하지 마세요.** 기존 폴더 안에 템플릿 파일이 섞여 들어갑니다.
+
 ```bash
 cd backend
-cp -r apps/_template apps/accounts
-rm apps/accounts/README.md
+cp -r apps/_template apps/families
+rm apps/families/README.md
 ```
 
 복사 후 다음을 바꿉니다.
 
-1. `apps/accounts/apps.py`의 `name`, `label`을 `apps.accounts` / `accounts`로 수정
+1. `apps/families/apps.py`의 `name`, `label`을 `apps.families` / `families`로 수정
 2. `models/example.py`의 `Meta.app_label`을 새 앱의 `label`로 수정
-3. `example`로 되어 있는 파일명/함수명/클래스명을 실제 기능명으로 변경 (예: `user.py`, `create_user`, `UserSerializer`)
-4. `config/settings.py`의 `INSTALLED_APPS`에 `"apps.accounts"` 추가
-5. `config/urls.py`에 `path("api/v1/accounts/", include("apps.accounts.urls"))` 같은 형태로 연결
+3. `example`로 되어 있는 파일명/함수명/클래스명을 실제 기능명으로 변경 (예: `family.py`, `create_family`, `FamilySerializer`)
+4. `config/settings/base.py`의 `INSTALLED_APPS`에 `"apps.families"` 추가
+5. `config/urls.py`에 `path("api/v1/families/", include("apps.families.urls"))` 같은 형태로 연결
+6. `uv run python manage.py makemigrations families`로 첫 마이그레이션 생성
 
 ## 폴더 구조와 규칙
 
