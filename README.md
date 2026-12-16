@@ -82,11 +82,11 @@
 
 ```mermaid
 flowchart LR
-    user(["👤 사용자 브라우저"])
+    user(["👤 사용자<br/>브라우저"])
     gha["GitHub Actions<br/>CI · 배포"]
 
     subgraph ec2["AWS EC2 · Docker Compose"]
-        caddy["Caddy<br/>HTTPS · 리버스 프록시"]
+        caddy["Caddy<br/>HTTPS ·<br/>리버스 프록시"]
         spa["React SPA<br/>정적 파일"]
         api["Django + DRF<br/>gunicorn"]
         scheduler["Scheduler<br/>APScheduler"]
