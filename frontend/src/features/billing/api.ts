@@ -16,7 +16,7 @@ export interface Subscription {
   item_limit: number | null
 }
 
-export type PaymentStatus = 'succeeded' | 'failed'
+export type PaymentStatus = 'succeeded' | 'failed' | 'refunded'
 
 export interface Payment {
   id: number

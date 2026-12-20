@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.billing.views import (
     AdminPaymentListView,
+    AdminPaymentRefundView,
     AdminUserSubscriptionView,
     CancelSubscriptionView,
     ChangePlanView,
@@ -17,6 +18,11 @@ urlpatterns = [
     path("cancel/", CancelSubscriptionView.as_view(), name="billing-cancel"),
     path("payments/", PaymentListView.as_view(), name="billing-payments"),
     path("admin/payments/", AdminPaymentListView.as_view(), name="billing-admin-payments"),
+    path(
+        "admin/payments/<int:pk>/refund/",
+        AdminPaymentRefundView.as_view(),
+        name="billing-admin-payment-refund",
+    ),
     path(
         "admin/users/<int:user_id>/subscription/",
         AdminUserSubscriptionView.as_view(),

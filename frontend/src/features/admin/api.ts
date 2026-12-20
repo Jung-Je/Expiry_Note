@@ -60,20 +60,25 @@ export interface AdminOverview {
     grants_expiring_soon: number
   }
   inquiries: { unanswered: number }
+  // 오늘 포함 최근 7일의 실패한 결제 시도 수.
+  payments: { failed_recent: number }
   revenue: { total: number; this_month: number }
 }
 
-export type PaymentStatus = 'succeeded' | 'failed'
+export type PaymentStatus = 'succeeded' | 'failed' | 'refunded'
 
 export interface AdminPayment {
   id: number
+  user_id: number
   user_email: string
   plan: AdminPlan
   amount: number
   status: PaymentStatus
   order_id: string
   failure_reason: string
+  refund_reason: string
   paid_at: string | null
+  refunded_at: string | null
   created_at: string
 }
 
@@ -83,6 +88,7 @@ export type AdminAction =
   | 'plan_grant'
   | 'inquiry_reply'
   | 'notice_send'
+  | 'payment_refund'
 
 export interface AdminActionLog {
   id: number
@@ -173,9 +179,24 @@ export async function getOverview(): Promise<AdminOverview> {
   return data
 }
 
-export async function listPayments(page?: number): Promise<Paginated<AdminPayment>> {
+export interface PaymentListParams {
+  status?: PaymentStatus
+  search?: string
+  page?: number
+}
+
+export async function listPayments(params: PaymentListParams = {}): Promise<Paginated<AdminPayment>> {
   const { data } = await api.get<Paginated<AdminPayment>>('/billing/admin/payments/', {
-    params: { page },
+    params: { status: params.status, search: params.search || undefined, page: params.page },
+  })
+  return data
+}
+
+/** 성공한 결제를 전액 환불한다. endPlan이면 결제 중인 유료 플랜도 바로 무료로 내린다. 되돌릴 수 없다. */
+export async function refundPayment(id: number, reason: string, endPlan: boolean): Promise<AdminPayment> {
+  const { data } = await api.post<AdminPayment>(`/billing/admin/payments/${id}/refund/`, {
+    reason,
+    end_plan: endPlan,
   })
   return data
 }

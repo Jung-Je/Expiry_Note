@@ -96,13 +96,20 @@ export function AdminOverviewPage() {
       </div>
 
       <h2 className="mt-8 text-base font-semibold text-slate-900">확인이 필요한 것</h2>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <AttentionCard
           label="미답변 문의"
           value={`${overview.inquiries.unanswered}건`}
           hint="눌러서 미답변 문의만 보기"
           to="/admin/inquiries?answered=false"
           isHighlighted={overview.inquiries.unanswered > 0}
+        />
+        <AttentionCard
+          label="최근 7일 결제 실패"
+          value={`${overview.payments.failed_recent}건`}
+          hint="자동 결제가 실패하면 무료로 내려갑니다"
+          to="/admin/payments?status=failed"
+          isHighlighted={overview.payments.failed_recent > 0}
         />
         <AttentionCard
           label="곧 끝나는 부여 플랜"

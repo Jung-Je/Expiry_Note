@@ -84,6 +84,33 @@ class TestGetAdminOverview:
         assert overview["revenue"]["total"] == 4900
 
     @pytest.mark.django_db
+    def test_counts_failed_payments_from_the_last_seven_days(self, db):
+        user = User.objects.create_user(
+            email="payer@example.com", password="a-strong-pass-1", name="결제자"
+        )
+        subscription = Subscription.objects.create(user=user, plan=Subscription.Plan.FREE)
+        recent = Payment.objects.create(
+            subscription=subscription, amount=4900, status=Payment.Status.FAILED, order_id="f-new"
+        )
+        old = Payment.objects.create(
+            subscription=subscription, amount=4900, status=Payment.Status.FAILED, order_id="f-old"
+        )
+        Payment.objects.filter(pk=old.pk).update(created_at=recent.created_at - timedelta(days=7))
+        Payment.objects.create(
+            subscription=subscription,
+            amount=4900,
+            status=Payment.Status.REFUNDED,
+            order_id="refunded",
+            paid_at=recent.created_at,
+        )
+
+        overview = get_admin_overview(today=recent.created_at.date())
+
+        assert overview["payments"]["failed_recent"] == 1
+        # 환불한 결제는 매출에서 빠진다.
+        assert overview["revenue"]["total"] == 0
+
+    @pytest.mark.django_db
     def test_counts_items_across_all_users(self, db):
         user = User.objects.create_user(
             email="owner@example.com", password="a-strong-pass-1", name="테스트"

@@ -428,6 +428,9 @@ function PaymentStatusBadge({ status }: { status: Payment['status'] }) {
   if (status === 'succeeded') {
     return <span className="text-emerald-600">결제 완료</span>
   }
+  if (status === 'refunded') {
+    return <span className="text-slate-500">환불</span>
+  }
   return <span className="text-red-600">결제 실패</span>
 }
 

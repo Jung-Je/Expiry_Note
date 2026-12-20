@@ -1,5 +1,5 @@
 import type { SignupSource } from '../auth/api'
-import type { AdminAction, AdminPlan, AdminUser, InquiryCategory, NoticeAudience } from './api'
+import type { AdminAction, AdminPlan, AdminUser, InquiryCategory, NoticeAudience, PaymentStatus } from './api'
 
 // 관리자 화면 여러 곳(목록·상세·필터)에서 같은 문구를 쓰도록 한곳에 모았다.
 
@@ -31,7 +31,16 @@ export const ACTION_LABELS: Record<AdminAction, string> = {
   plan_grant: '요금제 변경',
   inquiry_reply: '문의 답변',
   notice_send: '공지 발송',
+  payment_refund: '결제 환불',
 }
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  succeeded: '성공',
+  failed: '실패',
+  refunded: '환불',
+}
+
+export const PAYMENT_STATUS_VALUES: PaymentStatus[] = ['succeeded', 'failed', 'refunded']
 
 export const NOTICE_AUDIENCE_LABELS: Record<NoticeAudience, string> = {
   all: '전체 회원',

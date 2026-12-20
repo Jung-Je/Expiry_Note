@@ -5,7 +5,12 @@ from unittest.mock import patch
 
 import pytest
 
-from apps.billing.services.toss import TossAPIError, charge_billing_key, issue_billing_key
+from apps.billing.services.toss import (
+    TossAPIError,
+    cancel_payment,
+    charge_billing_key,
+    issue_billing_key,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -77,3 +82,32 @@ def test_charge_billing_key_raises_on_failure():
                 order_id="order-1",
                 order_name="만료노트 프리미엄 월 구독",
             )
+
+
+def test_cancel_payment_sends_reason_and_idempotency_key():
+    with patch("apps.billing.services.toss.requests.post") as mock_post:
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = {"paymentKey": "pk-1", "status": "CANCELED"}
+
+        result = cancel_payment(
+            payment_key="pk-1", cancel_reason="회원 요청", idempotency_key="refund-order-1"
+        )
+
+    assert result["status"] == "CANCELED"
+    assert mock_post.call_args[0][0].endswith("/payments/pk-1/cancel")
+    assert mock_post.call_args.kwargs["json"] == {"cancelReason": "회원 요청"}
+    assert mock_post.call_args.kwargs["headers"]["Idempotency-Key"] == "refund-order-1"
+
+
+def test_cancel_payment_raises_with_toss_error_code():
+    with patch("apps.billing.services.toss.requests.post") as mock_post:
+        mock_post.return_value.status_code = 400
+        mock_post.return_value.json.return_value = {
+            "code": "NOT_CANCELABLE_PAYMENT",
+            "message": "취소할 수 없는 결제입니다.",
+        }
+
+        with pytest.raises(TossAPIError) as exc_info:
+            cancel_payment(payment_key="pk-1", cancel_reason="사유", idempotency_key="k")
+
+    assert exc_info.value.code == "NOT_CANCELABLE_PAYMENT"
