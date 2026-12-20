@@ -115,6 +115,9 @@ export function useRefundPaymentMutation() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'logs'] })
+      // 관리자가 본인 결제를 환불한 경우 사이드바·설정의 내 구독과 알림 숫자도 바뀐다.
+      queryClient.invalidateQueries({ queryKey: ['billing'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications', 'list'] })
     },
   })
 }
