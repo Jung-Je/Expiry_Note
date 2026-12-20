@@ -96,11 +96,29 @@ export function useAdminOverviewQuery() {
   })
 }
 
-export function useAdminPaymentsQuery(page: number) {
+export function useAdminPaymentsQuery(params: adminApi.PaymentListParams) {
   return useQuery({
-    queryKey: ['admin', 'payments', page],
-    queryFn: () => adminApi.listPayments(page),
+    queryKey: ['admin', 'payments', params],
+    queryFn: () => adminApi.listPayments(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useRefundPaymentMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason, endPlan }: { id: number; reason: string; endPlan: boolean }) =>
+      adminApi.refundPayment(id, reason, endPlan),
+    onSuccess: () => {
+      // 결제 상태, 매출 합계·플랜 분포, 회원 목록·상세의 요금제, 작업 기록이 같이 바뀐다.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'logs'] })
+      // 관리자가 본인 결제를 환불한 경우 사이드바·설정의 내 구독과 알림 숫자도 바뀐다.
+      queryClient.invalidateQueries({ queryKey: ['billing'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications', 'list'] })
+    },
   })
 }
 

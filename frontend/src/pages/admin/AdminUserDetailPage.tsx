@@ -9,6 +9,7 @@ import {
   INQUIRY_CATEGORY_LABELS,
   SIGNUP_SOURCE_LABELS,
 } from '../../features/admin/labels'
+import { PaymentStatusBadge } from '../../features/admin/PaymentCells'
 import { UserActionCell, UserPlanCell, UserStatusBadge } from '../../features/admin/UserCells'
 import { formatAmount } from '../../features/items/format'
 
@@ -159,17 +160,24 @@ export function AdminUserDetailPage() {
                     {payment.status === 'failed' && payment.failure_reason && (
                       <p className="mt-0.5 text-xs text-slate-500">{payment.failure_reason}</p>
                     )}
+                    {payment.status === 'refunded' && payment.refund_reason && (
+                      <p className="mt-0.5 text-xs text-slate-500">환불 사유: {payment.refund_reason}</p>
+                    )}
                   </div>
-                  <span
-                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${
-                      payment.status === 'succeeded' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
-                    }`}
-                  >
-                    {payment.status === 'succeeded' ? '성공' : '실패'}
+                  <span className="shrink-0">
+                    <PaymentStatusBadge status={payment.status} />
                   </span>
                 </li>
               ))}
             </ul>
+          )}
+          {payments.length > 0 && (
+            <Link
+              to={`/admin/payments?search=${encodeURIComponent(user.email)}`}
+              className="mt-3 inline-block text-sm font-medium text-brand hover:text-brand-hover"
+            >
+              결제 내역에서 전체 보기·환불
+            </Link>
           )}
         </Section>
       </div>

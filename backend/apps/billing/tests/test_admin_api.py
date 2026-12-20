@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
@@ -58,6 +59,90 @@ class TestAdminPaymentListAPI:
         client.force_authenticate(user=asker)
 
         response = client.get("/api/v1/billing/admin/payments/")
+
+        assert response.status_code == 403
+
+
+class TestAdminPaymentFilters:
+    @pytest.fixture
+    def payments(self, asker, payment):
+        other = User.objects.create_user(
+            email="other@example.com", password="a-strong-pass-1", name="다른 회원"
+        )
+        other_sub = Subscription.objects.create(user=other, plan=Subscription.Plan.FREE)
+        failed = Payment.objects.create(
+            subscription=other_sub, amount=9900, status=Payment.Status.FAILED, order_id="order-2"
+        )
+        return payment, failed
+
+    @pytest.mark.django_db
+    def test_filters_by_status(self, staff_client, payments):
+        _, failed = payments
+
+        response = staff_client.get("/api/v1/billing/admin/payments/?status=failed")
+
+        assert [row["id"] for row in response.data["results"]] == [failed.id]
+
+    @pytest.mark.django_db
+    def test_ignores_an_unknown_status(self, staff_client, payments):
+        response = staff_client.get("/api/v1/billing/admin/payments/?status=bogus")
+
+        assert response.data["count"] == 2
+
+    @pytest.mark.django_db
+    def test_searches_by_email_or_order_id(self, staff_client, payments):
+        succeeded, failed = payments
+
+        by_email = staff_client.get("/api/v1/billing/admin/payments/?search=OTHER@")
+        by_order = staff_client.get("/api/v1/billing/admin/payments/?search=order-1")
+
+        assert [row["id"] for row in by_email.data["results"]] == [failed.id]
+        assert [row["id"] for row in by_order.data["results"]] == [succeeded.id]
+        assert by_order.data["results"][0]["user_id"] == succeeded.subscription.user_id
+
+
+class TestAdminRefundAPI:
+    def _url(self, payment):
+        return f"/api/v1/billing/admin/payments/{payment.id}/refund/"
+
+    @pytest.mark.django_db
+    def test_staff_can_refund_and_it_is_logged(self, staff_client, staff_user, payment):
+        payment.toss_payment_key = "pk-1"
+        payment.save()
+
+        with patch("apps.billing.services.subscription.cancel_payment"):
+            response = staff_client.post(
+                self._url(payment), {"reason": "회원 요청", "end_plan": True}, format="json"
+            )
+
+        assert response.status_code == 200
+        assert response.data["status"] == "refunded"
+        assert response.data["refund_reason"] == "회원 요청"
+        log = AdminActionLog.objects.get(action=AdminActionLog.Action.PAYMENT_REFUND)
+        assert log.actor == staff_user
+        assert log.target_user == payment.subscription.user
+        assert log.summary == "4,900원 환불 · order-1 · 무료 플랜으로 전환"
+
+    @pytest.mark.django_db
+    def test_requires_a_reason(self, staff_client, payment):
+        response = staff_client.post(self._url(payment), {"reason": ""}, format="json")
+
+        assert response.status_code == 400
+
+    @pytest.mark.django_db
+    def test_rejects_a_payment_that_cannot_be_refunded_without_logging(self, staff_client, payment):
+        # 토스 결제 키가 없는 결제(테스트 데이터 등)는 환불할 수 없다.
+        response = staff_client.post(self._url(payment), {"reason": "사유"}, format="json")
+
+        assert response.status_code == 400
+        assert not AdminActionLog.objects.exists()
+
+    @pytest.mark.django_db
+    def test_non_staff_is_forbidden(self, asker, payment):
+        client = APIClient()
+        client.force_authenticate(user=asker)
+
+        response = client.post(self._url(payment), {"reason": "사유"}, format="json")
 
         assert response.status_code == 403
 

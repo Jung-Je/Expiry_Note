@@ -19,6 +19,7 @@ class AdminActionLog(models.Model):
         PLAN_GRANT = "plan_grant", "요금제 변경"
         INQUIRY_REPLY = "inquiry_reply", "문의 답변"
         NOTICE_SEND = "notice_send", "공지 발송"
+        PAYMENT_REFUND = "payment_refund", "결제 환불"
 
     # 계정이 지워져도 기록은 남아야 한다.
     actor = models.ForeignKey(

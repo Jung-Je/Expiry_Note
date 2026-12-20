@@ -12,6 +12,7 @@ const ACTION_VALUES: AdminAction[] = [
   'user_reactivate',
   'inquiry_reply',
   'notice_send',
+  'payment_refund',
 ]
 
 export function AdminLogsPage() {

@@ -64,6 +64,7 @@ class PaymentSerializer(serializers.ModelSerializer):
 class AdminPaymentSerializer(serializers.ModelSerializer):
     """관리자 화면의 결제 내역(전체 사용자, 읽기 전용)."""
 
+    user_id = serializers.IntegerField(source="subscription.user_id", read_only=True)
     user_email = serializers.EmailField(source="subscription.user.email", read_only=True)
     plan = serializers.CharField(source="subscription.plan", read_only=True)
 
@@ -71,13 +72,23 @@ class AdminPaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = [
             "id",
+            "user_id",
             "user_email",
             "plan",
             "amount",
             "status",
             "order_id",
             "failure_reason",
+            "refund_reason",
             "paid_at",
+            "refunded_at",
             "created_at",
         ]
         read_only_fields = fields
+
+
+class AdminRefundSerializer(serializers.Serializer):
+    """관리자 환불 입력. end_plan이 참이면 결제 중인 유료 플랜도 바로 무료로 내린다."""
+
+    reason = serializers.CharField(max_length=200)
+    end_plan = serializers.BooleanField(default=True)

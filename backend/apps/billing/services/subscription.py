@@ -11,8 +11,18 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.billing.models import Payment, Subscription
-from apps.billing.services.notification import notify_granted_plan_expired, notify_plan_granted
-from apps.billing.services.toss import TossAPIError, charge_billing_key, issue_billing_key
+from apps.billing.services.notification import (
+    notify_granted_plan_expired,
+    notify_payment_refunded,
+    notify_plan_granted,
+    notify_renewal_failed,
+)
+from apps.billing.services.toss import (
+    TossAPIError,
+    cancel_payment,
+    charge_billing_key,
+    issue_billing_key,
+)
 
 BILLING_PERIOD_DAYS = 30
 
@@ -196,6 +206,60 @@ def grant_plan(user: User, *, plan: str, period_end: date | None = None) -> Subs
     return subscription
 
 
+# 응답을 못 받는 사이 이미 취소된 경우. 토스 쪽은 환불이 끝났으니 기록만 맞춘다.
+_ALREADY_CANCELED_CODE = "ALREADY_CANCELED_PAYMENT"
+
+
+def refund_payment(payment: Payment, *, reason: str, end_plan: bool) -> tuple[Payment, bool]:
+    """성공한 결제 한 건을 전액 환불한다.
+
+    Args:
+        payment: 환불할 결제. 성공 상태이고 토스 결제 키가 있어야 한다.
+        reason: 토스에 보내는 취소 사유. 결제 기록에도 남는다.
+        end_plan: True면 결제 중인 유료 구독을 바로 무료로 내린다. 관리자가 부여한
+            플랜이거나 이미 무료면 아무것도 하지 않는다.
+
+    Returns:
+        (바뀐 결제, 플랜을 실제로 내렸는지).
+
+    Raises:
+        SubscriptionError: 환불할 수 없는 결제이거나 토스가 취소를 거절한 경우.
+    """
+    if payment.status != Payment.Status.SUCCEEDED or not payment.toss_payment_key:
+        raise SubscriptionError("환불할 수 있는 결제가 아닙니다.")
+
+    try:
+        cancel_payment(
+            payment_key=payment.toss_payment_key,
+            cancel_reason=reason,
+            idempotency_key=f"refund-{payment.order_id}",
+        )
+    except TossAPIError as exc:
+        if exc.code != _ALREADY_CANCELED_CODE:
+            raise SubscriptionError(str(exc)) from exc
+
+    # 두 관리자가 동시에 눌러도 한 번만 바뀌고 한 번만 알림이 가게 조건부로 갱신한다.
+    updated = Payment.objects.filter(pk=payment.pk, status=Payment.Status.SUCCEEDED).update(
+        status=Payment.Status.REFUNDED,
+        refunded_at=timezone.now(),
+        refund_reason=reason,
+    )
+    payment.refresh_from_db()
+    if not updated:
+        raise SubscriptionError("이미 환불된 결제입니다.")
+
+    subscription = payment.subscription
+    plan_ended = end_plan and subscription.plan in PAID_PLANS and not subscription.is_admin_granted
+    if plan_ended:
+        subscription.plan = Subscription.Plan.FREE
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.current_period_end = None
+        subscription.canceled_at = None
+        subscription.save(update_fields=["plan", "status", "current_period_end", "canceled_at"])
+    notify_payment_refunded(subscription, amount=payment.amount, plan_ended=plan_ended)
+    return payment, plan_ended
+
+
 def _reject_if_admin_granted(subscription: Subscription) -> None:
     # 관리자가 준 플랜엔 결제 주기가 없어서 "다음 결제부터" 정책이 성립하지 않는다.
     if subscription.is_admin_granted:
@@ -238,7 +302,7 @@ def cancel_subscription(user: User) -> Subscription:
 def renew_due_subscriptions() -> list[Subscription]:
     """오늘이 결제일인 활성 구독을 갱신 청구하고, 끝난 구독은 무료로 되돌린다.
 
-    스케줄러가 매일 부른다. 결제가 실패하면 billing_key는 남기고 바로 무료로 내린다.
+    스케줄러가 매일 부른다. 결제가 실패하면 billing_key는 남기고 바로 무료로 내린 뒤 알린다.
     """
     today = timezone.localdate()
 
@@ -253,8 +317,10 @@ def renew_due_subscriptions() -> list[Subscription]:
         try:
             _charge_and_record(subscription, subscription.user, plan=subscription.plan)
         except SubscriptionError:
+            failed_plan_label = subscription.get_plan_display()
             subscription.plan = Subscription.Plan.FREE
             subscription.save(update_fields=["plan"])
+            notify_renewal_failed(subscription, failed_plan_label=failed_plan_label)
             continue
         subscription.current_period_end = today + timedelta(days=BILLING_PERIOD_DAYS)
         subscription.save(update_fields=["current_period_end"])

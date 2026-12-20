@@ -14,6 +14,7 @@ from apps.billing.services import (
     describe_item_limit,
     get_or_create_subscription,
     grant_plan,
+    refund_payment,
     renew_due_subscriptions,
     start_subscription,
 )
@@ -229,6 +230,9 @@ class TestRenewDueSubscriptions:
         assert subscription.plan == Subscription.Plan.FREE
         # 카드 정보는 남겨둔다 — 다시 구독할 때 재등록 불필요.
         assert subscription.billing_key == "billing-key-123"
+        notification = Notification.objects.get(user=user)
+        assert notification.type == Notification.Type.PLAN_CHANGE
+        assert notification.title == "프로 플랜 결제에 실패했어요"
 
     @pytest.mark.django_db
     def test_ignores_subscriptions_not_yet_due(self, user):
@@ -423,3 +427,132 @@ class TestDescribeItemLimit:
 
         assert limit is None
         assert message == ""
+
+
+def _paid_subscription(user, *, plan=Subscription.Plan.PRO):
+    subscription = get_or_create_subscription(user)
+    subscription.plan = plan
+    subscription.billing_key = "billing-key-123"
+    subscription.current_period_end = timezone.localdate() + timedelta(days=20)
+    subscription.save()
+    return subscription
+
+
+def _succeeded_payment(subscription, *, order_id="order-1"):
+    return Payment.objects.create(
+        subscription=subscription,
+        amount=9900,
+        status=Payment.Status.SUCCEEDED,
+        order_id=order_id,
+        toss_payment_key=f"pk-{order_id}",
+        paid_at=timezone.now(),
+    )
+
+
+class TestRefundPayment:
+    @pytest.mark.django_db
+    def test_refunds_and_ends_the_paid_plan(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+
+        with patch("apps.billing.services.subscription.cancel_payment") as mock_cancel:
+            payment, plan_ended = refund_payment(payment, reason="회원 요청", end_plan=True)
+
+        mock_cancel.assert_called_once_with(
+            payment_key="pk-order-1", cancel_reason="회원 요청", idempotency_key="refund-order-1"
+        )
+        assert plan_ended is True
+        assert payment.status == Payment.Status.REFUNDED
+        assert payment.refunded_at is not None
+        assert payment.refund_reason == "회원 요청"
+        subscription.refresh_from_db()
+        assert subscription.plan == Subscription.Plan.FREE
+        assert subscription.current_period_end is None
+        # 다시 구독할 때 쓰도록 카드는 남긴다.
+        assert subscription.billing_key == "billing-key-123"
+        notification = Notification.objects.get(user=user)
+        assert notification.title == "결제 9,900원이 환불됐어요"
+        assert notification.message == "무료 플랜으로 전환되었습니다."
+
+    @pytest.mark.django_db
+    def test_keeps_the_plan_when_asked(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+
+        with patch("apps.billing.services.subscription.cancel_payment"):
+            _, plan_ended = refund_payment(payment, reason="일부 보상", end_plan=False)
+
+        assert plan_ended is False
+        subscription.refresh_from_db()
+        assert subscription.plan == Subscription.Plan.PRO
+        assert (
+            Notification.objects.get(user=user).message == "이용 중인 요금제는 그대로 유지됩니다."
+        )
+
+    @pytest.mark.django_db
+    def test_does_not_touch_an_admin_granted_plan(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+        grant_plan(user, plan=Subscription.Plan.PRO)
+
+        with patch("apps.billing.services.subscription.cancel_payment"):
+            _, plan_ended = refund_payment(payment, reason="사유", end_plan=True)
+
+        assert plan_ended is False
+        subscription.refresh_from_db()
+        assert subscription.plan == Subscription.Plan.PRO
+        assert subscription.is_admin_granted is True
+
+    @pytest.mark.django_db
+    def test_rejects_a_failed_payment(self, user):
+        subscription = _paid_subscription(user)
+        payment = Payment.objects.create(
+            subscription=subscription, amount=9900, status=Payment.Status.FAILED, order_id="f-1"
+        )
+
+        with patch("apps.billing.services.subscription.cancel_payment") as mock_cancel:
+            with pytest.raises(SubscriptionError):
+                refund_payment(payment, reason="사유", end_plan=True)
+
+        mock_cancel.assert_not_called()
+
+    @pytest.mark.django_db
+    def test_keeps_the_payment_when_toss_refuses(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+
+        with patch("apps.billing.services.subscription.cancel_payment") as mock_cancel:
+            mock_cancel.side_effect = TossAPIError("취소할 수 없는 결제입니다.", "NOT_CANCELABLE")
+            with pytest.raises(SubscriptionError):
+                refund_payment(payment, reason="사유", end_plan=True)
+
+        payment.refresh_from_db()
+        assert payment.status == Payment.Status.SUCCEEDED
+        subscription.refresh_from_db()
+        assert subscription.plan == Subscription.Plan.PRO
+        assert not Notification.objects.exists()
+
+    @pytest.mark.django_db
+    def test_records_a_payment_toss_already_canceled(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+
+        with patch("apps.billing.services.subscription.cancel_payment") as mock_cancel:
+            mock_cancel.side_effect = TossAPIError("이미 취소된 결제", "ALREADY_CANCELED_PAYMENT")
+            payment, _ = refund_payment(payment, reason="사유", end_plan=True)
+
+        assert payment.status == Payment.Status.REFUNDED
+
+    @pytest.mark.django_db
+    def test_a_stale_copy_cannot_refund_twice(self, user):
+        subscription = _paid_subscription(user)
+        payment = _succeeded_payment(subscription)
+        stale_copy = Payment.objects.get(pk=payment.pk)
+
+        with patch("apps.billing.services.subscription.cancel_payment") as mock_cancel:
+            refund_payment(payment, reason="사유", end_plan=True)
+            mock_cancel.side_effect = TossAPIError("이미 취소된 결제", "ALREADY_CANCELED_PAYMENT")
+            with pytest.raises(SubscriptionError):
+                refund_payment(stale_copy, reason="사유", end_plan=True)
+
+        assert Notification.objects.filter(user=user).count() == 1

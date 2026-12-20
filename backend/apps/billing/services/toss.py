@@ -69,3 +69,27 @@ def charge_billing_key(
     if response.status_code != 200:
         raise TossAPIError(body.get("message", "결제 승인에 실패했습니다."), body.get("code"))
     return body
+
+
+def cancel_payment(*, payment_key: str, cancel_reason: str, idempotency_key: str) -> dict:
+    """승인된 결제를 전액 취소(환불)한다.
+
+    Args:
+        payment_key: 취소할 결제의 paymentKey.
+        cancel_reason: 토스가 필수로 받는 취소 사유.
+        idempotency_key: 같은 키로 다시 보내면 토스가 두 번 취소하지 않는다. 응답을 못 받고
+            재시도할 때를 대비해 결제마다 고정된 값을 쓴다.
+
+    Returns:
+        토스 Payment 객체(status는 CANCELED).
+    """
+    response = requests.post(
+        f"{TOSS_API_BASE}/payments/{payment_key}/cancel",
+        json={"cancelReason": cancel_reason},
+        headers={**_auth_header(), "Idempotency-Key": idempotency_key},
+        timeout=65,
+    )
+    body = response.json()
+    if response.status_code != 200:
+        raise TossAPIError(body.get("message", "결제 취소에 실패했습니다."), body.get("code"))
+    return body

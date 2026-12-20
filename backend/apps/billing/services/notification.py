@@ -33,3 +33,26 @@ def notify_granted_plan_expired(subscription: Subscription, *, expired_plan_labe
         title=f"{expired_plan_label} 플랜 이용 기간이 끝났어요",
         message="무료 플랜으로 전환되었습니다.",
     )
+
+
+def notify_renewal_failed(subscription: Subscription, *, failed_plan_label: str) -> None:
+    """자동 갱신 결제가 실패해 스케줄러가 무료로 내린 직후."""
+    Notification.objects.create(
+        user=subscription.user,
+        type=Notification.Type.PLAN_CHANGE,
+        title=f"{failed_plan_label} 플랜 결제에 실패했어요",
+        message="무료 플랜으로 전환되었습니다. 요금제 화면에서 다시 구독할 수 있습니다.",
+    )
+
+
+def notify_payment_refunded(subscription: Subscription, *, amount: int, plan_ended: bool) -> None:
+    """관리자가 결제를 환불한 직후. 플랜을 같이 내렸는지에 따라 문구가 다르다."""
+    message = (
+        "무료 플랜으로 전환되었습니다." if plan_ended else "이용 중인 요금제는 그대로 유지됩니다."
+    )
+    Notification.objects.create(
+        user=subscription.user,
+        type=Notification.Type.PLAN_CHANGE,
+        title=f"결제 {amount:,}원이 환불됐어요",
+        message=message,
+    )

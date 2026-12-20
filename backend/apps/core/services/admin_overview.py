@@ -17,6 +17,8 @@ from apps.support.models import Inquiry
 SIGNUP_TREND_MONTHS = 6
 # 관리자가 부여한 플랜이 이 일수 안에 끝나면 "곧 만료"로 센다.
 GRANT_EXPIRING_SOON_DAYS = 7
+# 개요의 "최근 결제 실패"를 세는 기간.
+RECENT_FAILED_PAYMENT_DAYS = 7
 
 
 def _monthly_signups(*, today: date) -> list[dict]:
@@ -62,6 +64,7 @@ def get_admin_overview(*, today: date | None = None) -> dict:
     ).aggregate(total=Sum("amount"))
 
     granted = Subscription.objects.filter(is_admin_granted=True)
+    failed_since = today - timedelta(days=RECENT_FAILED_PAYMENT_DAYS - 1)
 
     return {
         "users": {
@@ -89,6 +92,12 @@ def get_admin_overview(*, today: date | None = None) -> dict:
         },
         "inquiries": {
             "unanswered": Inquiry.objects.filter(is_answered=False).count(),
+        },
+        "payments": {
+            # 오늘 포함 최근 7일. 자동 갱신이 실패하면 그 회원은 이미 무료로 내려가 있다.
+            "failed_recent": Payment.objects.filter(
+                status=Payment.Status.FAILED, created_at__date__gte=failed_since
+            ).count(),
         },
         "revenue": {
             "total": revenue["total"] or 0,
