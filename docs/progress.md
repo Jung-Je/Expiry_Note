@@ -96,6 +96,7 @@
 
 - **토스 API 키 종류**: "결제위젯 연동 키"(`test_gck_...`)가 아니라 "API 개별 연동 키"(`test_ck_...`)를 써야 자동결제가 됩니다.
 - **토스 테스트 카드번호**: 실제 존재하는 BIN(앞 6~8자리)이어야 합니다. 임의 번호는 `NOT_SUPPORTED_CARD_TYPE`으로 거절되고, 실제 카드사 BIN(예: 현대카드 `9490-1907`)은 통과합니다.
+- **실제 결제 테스트 뒤 정리는 토스 쪽부터**: 카드를 등록하면 토스에 빌링키가 남고, 토스는 빌링키를 다시 조회해 주지 않습니다. 우리 DB의 `Subscription.billing_key`가 유일한 사본이라, 계정이나 구독을 먼저 지우면 토스 쪽 빌링키를 지울 방법이 없어집니다(그때는 토스페이먼츠 기술 지원에 삭제를 요청해야 함). 순서는 ① 결제 환불 → ② DB의 `billing_key`로 토스 빌링키 삭제 API 호출(경로는 토스 공식 문서 자동결제 항목에서 확인) → ③ 테스트 계정 삭제. 카드 입력 때 Chrome이 카드 저장을 제안했다면 `chrome://settings/payments`에서도 지웁니다.
 - **카카오 닉네임**: `kakao_account.profile.nickname`이 아니라 `properties.nickname`에 오는 경우가 있습니다. 놓치면 이름이 "카카오 사용자"로 저장됩니다.
 - **한글 도메인(IDN)**: 브라우저는 퓨니코드로 요청하므로 `ALLOWED_HOSTS`/`CORS_ALLOWED_ORIGINS`에 한글 표기와 퓨니코드 표기를 둘 다 넣어야 합니다.
 - **Gmail 발신 주소**: `DEFAULT_FROM_EMAIL`이 `EMAIL_HOST_USER`와 같아야 합니다.
