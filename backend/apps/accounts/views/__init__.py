@@ -1,4 +1,9 @@
-from apps.accounts.views.admin import AdminUserDetailView, AdminUserListView
+from apps.accounts.views.admin import (
+    AdminUserDetailView,
+    AdminUserEmailVerifyView,
+    AdminUserListView,
+    AdminUserPasswordResetView,
+)
 from apps.accounts.views.auth import (
     ChangePasswordView,
     EmailVerificationConfirmView,
@@ -14,7 +19,9 @@ from apps.accounts.views.auth import (
 
 __all__ = [
     "AdminUserDetailView",
+    "AdminUserEmailVerifyView",
     "AdminUserListView",
+    "AdminUserPasswordResetView",
     "ChangePasswordView",
     "EmailVerificationConfirmView",
     "KakaoLoginView",

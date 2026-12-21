@@ -1,13 +1,22 @@
+import logging
+from smtplib import SMTPException
+
 from django.db.models import Q
-from rest_framework import generics
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAdminUser
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.serializers import AdminUserSerializer
+from apps.accounts.services import send_password_reset_link
 from apps.core.models import AdminActionLog
 from apps.core.pagination import AdminPagination
 from apps.core.services import record_admin_action
+
+logger = logging.getLogger(__name__)
 
 # 구독 행이 없는 사용자도 무료라 단순 필드 비교로는 안 되고 따로 처리한다.
 _PLAN_VALUES = {"free", "basic", "pro"}
@@ -82,3 +91,57 @@ class AdminUserDetailView(generics.RetrieveUpdateAPIView):
                 ),
                 target_user=user,
             )
+
+
+class AdminUserEmailVerifyView(APIView):
+    """인증 메일을 받지 못한 회원을 관리자가 인증 완료로 바꾼다(스태프만).
+
+    되돌리는 기능은 없다. 이미 인증된 계정이면 바꾸지 않고 기록도 남기지 않는다.
+    """
+
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, pk: int):
+        user = get_object_or_404(User.objects.select_related("subscription"), pk=pk)
+        if not user.is_email_verified:
+            user.is_email_verified = True
+            user.save(update_fields=["is_email_verified"])
+            record_admin_action(
+                actor=request.user,
+                action=AdminActionLog.Action.USER_EMAIL_VERIFY,
+                target_user=user,
+            )
+        return Response(AdminUserSerializer(user).data)
+
+
+class AdminUserPasswordResetView(APIView):
+    """관리자가 회원에게 비밀번호 재설정 메일을 보낸다(스태프만).
+
+    관리자는 비밀번호를 직접 정하지 않는다. 회원이 메일의 링크로 새 비밀번호를 정한다.
+    비밀번호가 없는 소셜 가입 계정과 비활성 계정에는 보내지 않는다.
+    """
+
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, pk: int):
+        user = get_object_or_404(User, pk=pk)
+        if not user.has_usable_password():
+            raise ValidationError("소셜 로그인으로 가입해 비밀번호가 없는 계정입니다.")
+        if not user.is_active:
+            raise ValidationError("비활성 계정입니다. 먼저 재활성화해주세요.")
+
+        try:
+            send_password_reset_link(user)
+        except (SMTPException, OSError):
+            logger.exception("관리자 비밀번호 재설정 메일 발송 실패 (user_id=%s)", user.pk)
+            return Response(
+                {"detail": "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        record_admin_action(
+            actor=request.user,
+            action=AdminActionLog.Action.PASSWORD_RESET_SEND,
+            target_user=user,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)

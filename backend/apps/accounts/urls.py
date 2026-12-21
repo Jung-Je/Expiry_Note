@@ -2,7 +2,9 @@ from django.urls import path
 
 from apps.accounts.views import (
     AdminUserDetailView,
+    AdminUserEmailVerifyView,
     AdminUserListView,
+    AdminUserPasswordResetView,
     ChangePasswordView,
     EmailVerificationConfirmView,
     KakaoLoginView,
@@ -32,4 +34,14 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="auth-me"),
     path("admin/users/", AdminUserListView.as_view(), name="auth-admin-users"),
     path("admin/users/<int:pk>/", AdminUserDetailView.as_view(), name="auth-admin-user-detail"),
+    path(
+        "admin/users/<int:pk>/verify-email/",
+        AdminUserEmailVerifyView.as_view(),
+        name="auth-admin-user-verify-email",
+    ),
+    path(
+        "admin/users/<int:pk>/password-reset/",
+        AdminUserPasswordResetView.as_view(),
+        name="auth-admin-user-password-reset",
+    ),
 ]
