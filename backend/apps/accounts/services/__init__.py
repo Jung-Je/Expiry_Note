@@ -11,6 +11,7 @@ from apps.accounts.services.password_reset import (
     InvalidResetToken,
     confirm_password_reset,
     request_password_reset,
+    send_password_reset_link,
 )
 from apps.accounts.services.signup import signup
 from apps.accounts.services.withdraw import withdraw
@@ -27,6 +28,7 @@ __all__ = [
     "exchange_kakao_code",
     "get_or_create_kakao_user",
     "request_password_reset",
+    "send_password_reset_link",
     "signup",
     "verify_email",
     "withdraw",

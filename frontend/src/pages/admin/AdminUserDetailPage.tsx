@@ -10,7 +10,13 @@ import {
   SIGNUP_SOURCE_LABELS,
 } from '../../features/admin/labels'
 import { PaymentStatusBadge } from '../../features/admin/PaymentCells'
-import { UserActionCell, UserPlanCell, UserStatusBadge } from '../../features/admin/UserCells'
+import {
+  UserActionCell,
+  UserEmailVerifyCell,
+  UserPasswordResetCell,
+  UserPlanCell,
+  UserStatusBadge,
+} from '../../features/admin/UserCells'
 import { formatAmount } from '../../features/items/format'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -78,13 +84,18 @@ export function AdminUserDetailPage() {
         <Section title="계정">
           <dl className="divide-y divide-slate-100">
             <InfoRow label="가입 경로">{SIGNUP_SOURCE_LABELS[user.signup_source]}</InfoRow>
-            <InfoRow label="이메일 인증">{user.is_email_verified ? '완료' : '미완료'}</InfoRow>
+            <InfoRow label="이메일 인증">
+              <UserEmailVerifyCell user={user} />
+            </InfoRow>
             <InfoRow label="가입일">{formatDate(user.date_joined)}</InfoRow>
             <InfoRow label="등록 항목">{summary.item_count}건</InfoRow>
             <InfoRow label="요금제">
               <div className="flex flex-col items-end">
                 <UserPlanCell user={user} />
               </div>
+            </InfoRow>
+            <InfoRow label="비밀번호">
+              <UserPasswordResetCell user={user} />
             </InfoRow>
             <InfoRow label="계정 상태 변경">
               <UserActionCell user={user} />

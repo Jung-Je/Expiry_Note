@@ -34,6 +34,30 @@ export function useSetUserActiveMutation() {
   })
 }
 
+export function useVerifyUserEmailMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => adminApi.verifyUserEmail(id),
+    onSuccess: () => {
+      // 목록·회원 상세의 인증 표시와 작업 기록이 같이 바뀐다.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'logs'] })
+    },
+  })
+}
+
+export function useSendPasswordResetMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => adminApi.sendPasswordReset(id),
+    onSuccess: () => {
+      // 회원 상세의 작업 기록에 바로 보이게.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users', 'summary'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'logs'] })
+    },
+  })
+}
+
 export function useGrantUserPlanMutation() {
   const queryClient = useQueryClient()
   return useMutation({

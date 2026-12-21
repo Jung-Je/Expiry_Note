@@ -17,6 +17,11 @@ def request_password_reset(*, email: str) -> None:
         # 가입 여부를 노출하지 않기 위해 존재하지 않아도 조용히 종료한다.
         return
 
+    send_password_reset_link(user)
+
+
+def send_password_reset_link(user: User) -> None:
+    """재설정 링크가 담긴 메일을 보낸다. 관리자가 회원 대신 보낼 때도 쓴다."""
     token = default_token_generator.make_token(user)
     send_password_reset_email(user, token)
 

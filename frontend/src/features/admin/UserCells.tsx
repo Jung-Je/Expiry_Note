@@ -4,10 +4,16 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Modal } from '../../components/ui/Modal'
 import { extractErrorMessage } from '../../lib/api'
 import type { AdminPlan, AdminUser } from './api'
-import { useGrantUserPlanMutation, useSetUserActiveMutation } from './hooks'
+import {
+  useGrantUserPlanMutation,
+  useSendPasswordResetMutation,
+  useSetUserActiveMutation,
+  useVerifyUserEmailMutation,
+} from './hooks'
 import { PLAN_LABELS, planNote } from './labels'
 
-// 회원 목록과 회원 상세 화면이 같이 쓰는 요금제 변경·계정 상태 변경 조작.
+// 회원 목록과 회원 상세 화면이 같이 쓰는 요금제 변경·계정 상태 변경 조작과,
+// 회원 상세의 이메일 인증 처리·비밀번호 재설정 메일 발송.
 
 const PLAN_OPTIONS: { value: AdminPlan; description: string }[] = [
   { value: 'free', description: '항목 5개' },
@@ -205,6 +211,151 @@ export function UserActionCell({ user }: { user: AdminUser }) {
             )
           }}
           onCancel={() => setIsConfirming(false)}
+        />
+      )}
+    </>
+  )
+}
+
+/** 되돌리기 어렵지만 파괴적이지는 않은 조작의 확인 창. ConfirmDialog는 빨간 경고용이라 따로 둔다. */
+function ActionConfirmModal({
+  title,
+  description,
+  confirmLabel,
+  error,
+  isPending,
+  onConfirm,
+  onClose,
+}: {
+  title: string
+  description: string
+  confirmLabel: string
+  error: string | null
+  isPending: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  return (
+    <Modal onClose={onClose}>
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      <p className="mt-2 text-sm text-slate-500">{description}</p>
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      <div className="mt-5 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          취소
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={isPending}
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+export function UserEmailVerifyCell({ user }: { user: AdminUser }) {
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { mutate, isPending } = useVerifyUserEmailMutation()
+
+  if (user.is_email_verified) {
+    return <span>완료</span>
+  }
+
+  function close() {
+    setIsConfirming(false)
+    setError(null)
+  }
+
+  return (
+    <>
+      <span className="flex items-center justify-end gap-2">
+        미완료
+        <button
+          type="button"
+          onClick={() => setIsConfirming(true)}
+          className="text-xs font-medium text-brand hover:text-brand-hover"
+        >
+          인증 처리
+        </button>
+      </span>
+      {isConfirming && (
+        <ActionConfirmModal
+          title="이메일을 인증 완료로 바꿀까요?"
+          description={`${user.email} 주소를 회원이 실제로 쓰는지 확인한 뒤에만 바꿔주세요. 되돌릴 수 없습니다.`}
+          confirmLabel="인증 처리"
+          error={error}
+          isPending={isPending}
+          onConfirm={() =>
+            mutate(user.id, {
+              onSuccess: close,
+              onError: (mutationError) =>
+                setError(extractErrorMessage(mutationError, '인증 상태를 바꾸지 못했습니다.')),
+            })
+          }
+          onClose={close}
+        />
+      )}
+    </>
+  )
+}
+
+export function UserPasswordResetCell({ user }: { user: AdminUser }) {
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [isSent, setIsSent] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { mutate, isPending } = useSendPasswordResetMutation()
+
+  if (!user.has_password) {
+    return <span className="text-xs text-slate-400">비밀번호 없음(소셜 가입)</span>
+  }
+  if (!user.is_active) {
+    return <span className="text-xs text-slate-400">비활성 계정</span>
+  }
+
+  function close() {
+    setIsConfirming(false)
+    setError(null)
+  }
+
+  return (
+    <>
+      <span className="flex items-center justify-end gap-2">
+        {isSent && <span className="text-xs text-emerald-700">보냈습니다</span>}
+        <button
+          type="button"
+          onClick={() => setIsConfirming(true)}
+          className="text-xs font-medium text-brand hover:text-brand-hover"
+        >
+          {isSent ? '다시 보내기' : '재설정 메일 보내기'}
+        </button>
+      </span>
+      {isConfirming && (
+        <ActionConfirmModal
+          title="비밀번호 재설정 메일을 보낼까요?"
+          description={`${user.email}(으)로 재설정 링크를 보냅니다. 지금 비밀번호는 회원이 링크에서 새로 정할 때까지 그대로입니다.`}
+          confirmLabel="보내기"
+          error={error}
+          isPending={isPending}
+          onConfirm={() =>
+            mutate(user.id, {
+              onSuccess: () => {
+                setIsSent(true)
+                close()
+              },
+              onError: (mutationError) =>
+                setError(extractErrorMessage(mutationError, '메일을 보내지 못했습니다.')),
+            })
+          }
+          onClose={close}
         />
       )}
     </>

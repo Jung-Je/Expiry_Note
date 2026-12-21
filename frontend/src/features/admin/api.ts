@@ -15,6 +15,8 @@ export interface AdminUser {
   // (null이면 기간 제한 없음).
   plan_period_end: string | null
   is_plan_admin_granted: boolean
+  // 카카오로 가입해 비밀번호가 없으면 false. 재설정 메일을 보낼 수 없다.
+  has_password: boolean
 }
 
 /** 관리자 목록 API 공통 응답. 한 페이지는 20건이다(백엔드 AdminPagination). */
@@ -89,6 +91,8 @@ export type AdminAction =
   | 'inquiry_reply'
   | 'notice_send'
   | 'payment_refund'
+  | 'user_email_verify'
+  | 'password_reset_send'
 
 export interface AdminActionLog {
   id: number
@@ -143,6 +147,17 @@ export async function setUserActive(id: number, isActive: boolean): Promise<Admi
     is_active: isActive,
   })
   return data
+}
+
+/** 인증 메일을 받지 못한 회원을 인증 완료로 바꾼다. 되돌리는 기능은 없다. */
+export async function verifyUserEmail(id: number): Promise<AdminUser> {
+  const { data } = await api.post<AdminUser>(`/auth/admin/users/${id}/verify-email/`)
+  return data
+}
+
+/** 회원에게 비밀번호 재설정 메일을 보낸다. 비밀번호는 회원이 링크에서 직접 정한다. */
+export async function sendPasswordReset(id: number): Promise<void> {
+  await api.post(`/auth/admin/users/${id}/password-reset/`)
 }
 
 /** 결제 없이 유저의 플랜을 바꾼다. periodEnd를 비우면 기간 제한 없이 유지된다. */

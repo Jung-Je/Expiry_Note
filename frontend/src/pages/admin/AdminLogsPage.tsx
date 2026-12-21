@@ -13,6 +13,8 @@ const ACTION_VALUES: AdminAction[] = [
   'inquiry_reply',
   'notice_send',
   'payment_refund',
+  'user_email_verify',
+  'password_reset_send',
 ]
 
 export function AdminLogsPage() {

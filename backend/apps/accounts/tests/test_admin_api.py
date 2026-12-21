@@ -1,7 +1,9 @@
+from smtplib import SMTPException
 from unittest.mock import patch
 
 import pytest
 from django.conf import settings
+from django.core import mail
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -238,6 +240,118 @@ class TestAdminUserDetailAPI:
         assert response.status_code == 403
         normal_user.refresh_from_db()
         assert normal_user.kakao_id is None
+
+
+class TestAdminUserEmailVerifyAPI:
+    @pytest.mark.django_db
+    def test_staff_can_mark_email_as_verified(self, staff_client, staff_user, normal_user):
+        response = staff_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/verify-email/")
+
+        assert response.status_code == 200
+        assert response.data["is_email_verified"] is True
+        normal_user.refresh_from_db()
+        assert normal_user.is_email_verified is True
+        log = AdminActionLog.objects.get()
+        assert log.action == AdminActionLog.Action.USER_EMAIL_VERIFY
+        assert log.actor == staff_user
+        assert log.target_user == normal_user
+
+    @pytest.mark.django_db
+    def test_already_verified_user_is_not_logged_again(self, staff_client, normal_user):
+        normal_user.is_email_verified = True
+        normal_user.save()
+
+        response = staff_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/verify-email/")
+
+        assert response.status_code == 200
+        assert AdminActionLog.objects.count() == 0
+
+    @pytest.mark.django_db
+    def test_non_staff_is_forbidden(self, normal_client, normal_user):
+        response = normal_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/verify-email/")
+
+        assert response.status_code == 403
+        normal_user.refresh_from_db()
+        assert normal_user.is_email_verified is False
+
+    @pytest.mark.django_db
+    def test_unknown_user_is_not_found(self, staff_client):
+        response = staff_client.post("/api/v1/auth/admin/users/99999/verify-email/")
+
+        assert response.status_code == 404
+
+
+class TestAdminUserPasswordResetAPI:
+    @pytest.mark.django_db
+    def test_staff_can_send_a_reset_email(self, staff_client, staff_user, normal_user):
+        response = staff_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/password-reset/")
+
+        assert response.status_code == 204
+        assert len(mail.outbox) == 1
+        assert mail.outbox[0].to == [normal_user.email]
+        assert "/reset-password?uid=" in mail.outbox[0].body
+        log = AdminActionLog.objects.get()
+        assert log.action == AdminActionLog.Action.PASSWORD_RESET_SEND
+        assert log.actor == staff_user
+        assert log.target_user == normal_user
+
+    @pytest.mark.django_db
+    def test_password_is_not_changed_by_sending(self, staff_client, normal_user):
+        staff_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/password-reset/")
+
+        normal_user.refresh_from_db()
+        assert normal_user.check_password("a-strong-pass-1")
+
+    @pytest.mark.django_db
+    def test_account_without_password_is_rejected(self, staff_client):
+        kakao_user = User.objects.create_user(
+            email="kakao@example.com", name="카카오유저", signup_source=User.SignupSource.KAKAO
+        )
+
+        response = staff_client.post(f"/api/v1/auth/admin/users/{kakao_user.id}/password-reset/")
+
+        assert response.status_code == 400
+        assert mail.outbox == []
+        assert AdminActionLog.objects.count() == 0
+
+    @pytest.mark.django_db
+    def test_inactive_account_is_rejected(self, staff_client, normal_user):
+        normal_user.is_active = False
+        normal_user.save()
+
+        response = staff_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/password-reset/")
+
+        assert response.status_code == 400
+        assert mail.outbox == []
+
+    @pytest.mark.django_db
+    def test_mail_failure_is_reported_and_not_logged(self, staff_client, normal_user):
+        with patch("apps.accounts.services.email.send_mail", side_effect=SMTPException("down")):
+            response = staff_client.post(
+                f"/api/v1/auth/admin/users/{normal_user.id}/password-reset/"
+            )
+
+        assert response.status_code == 503
+        assert AdminActionLog.objects.count() == 0
+
+    @pytest.mark.django_db
+    def test_non_staff_is_forbidden(self, normal_client, normal_user):
+        response = normal_client.post(f"/api/v1/auth/admin/users/{normal_user.id}/password-reset/")
+
+        assert response.status_code == 403
+        assert mail.outbox == []
+
+    @pytest.mark.django_db
+    def test_user_detail_tells_whether_a_password_exists(self, staff_client, normal_user):
+        kakao_user = User.objects.create_user(
+            email="kakao@example.com", name="카카오유저", signup_source=User.SignupSource.KAKAO
+        )
+
+        response = staff_client.get("/api/v1/auth/admin/users/")
+
+        by_email = {u["email"]: u for u in response.data["results"]}
+        assert by_email[normal_user.email]["has_password"] is True
+        assert by_email[kakao_user.email]["has_password"] is False
 
 
 def _kakao_login(profile: dict):

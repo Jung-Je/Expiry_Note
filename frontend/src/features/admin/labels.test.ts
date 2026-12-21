@@ -15,6 +15,7 @@ function makeUser(overrides: Partial<AdminUser>): AdminUser {
     plan: 'free',
     plan_period_end: null,
     is_plan_admin_granted: false,
+    has_password: true,
     ...overrides,
   }
 }

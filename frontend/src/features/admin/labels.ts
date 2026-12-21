@@ -32,6 +32,8 @@ export const ACTION_LABELS: Record<AdminAction, string> = {
   inquiry_reply: '문의 답변',
   notice_send: '공지 발송',
   payment_refund: '결제 환불',
+  user_email_verify: '이메일 인증 처리',
+  password_reset_send: '비밀번호 재설정 메일 발송',
 }
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
