@@ -20,6 +20,8 @@ class AdminActionLog(models.Model):
         INQUIRY_REPLY = "inquiry_reply", "문의 답변"
         NOTICE_SEND = "notice_send", "공지 발송"
         PAYMENT_REFUND = "payment_refund", "결제 환불"
+        USER_EMAIL_VERIFY = "user_email_verify", "이메일 인증 처리"
+        PASSWORD_RESET_SEND = "password_reset_send", "비밀번호 재설정 메일 발송"
 
     # 계정이 지워져도 기록은 남아야 한다.
     actor = models.ForeignKey(
