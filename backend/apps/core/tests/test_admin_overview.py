@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -104,7 +105,8 @@ class TestGetAdminOverview:
             paid_at=recent.created_at,
         )
 
-        overview = get_admin_overview(today=recent.created_at.date())
+        # created_at은 UTC로 저장된다. .date()로 자르면 한국 시간 0~9시에 하루 전 날짜가 된다.
+        overview = get_admin_overview(today=timezone.localdate(recent.created_at))
 
         assert overview["payments"]["failed_recent"] == 1
         # 환불한 결제는 매출에서 빠진다.

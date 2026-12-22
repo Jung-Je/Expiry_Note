@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from django.core.cache import caches
 from django.db.models import Count, Q, QuerySet
+from django.utils import timezone
 
 from apps.items.models import ExpiryItem
 from apps.items.models.expiry_item import UPCOMING_WITHIN_DAYS, URGENT_WITHIN_DAYS
@@ -33,7 +34,7 @@ def invalidate_item_stats_cache(user_id: int, *, today: date | None = None) -> N
         user_id: 사용자 id.
         today: 기준일. 비우면 오늘.
     """
-    caches["item_stats"].delete(_cache_key(user_id, today or date.today()))
+    caches["item_stats"].delete(_cache_key(user_id, today or timezone.localdate()))
 
 
 def _amounts(queryset: QuerySet[ExpiryItem], *, today: date) -> tuple[list[dict], dict[str, int]]:
@@ -131,7 +132,7 @@ def _compute_item_stats(user, *, today: date) -> dict:
 
 
 def get_item_stats(user, *, today: date | None = None, use_cache: bool = False) -> dict:
-    today = today or date.today()
+    today = today or timezone.localdate()
 
     if not use_cache:
         return _compute_item_stats(user, today=today)
