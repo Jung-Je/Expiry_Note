@@ -34,6 +34,8 @@ jobs:
       # vite.config.ts가 envDir: './.envs'라 `--mode prod`일 때
       # frontend/.envs/.env.prod를 읽는다. 이 파일은 git에 없으므로
       # (.gitignore) 빌드 직전에 GitHub Secrets로 즉석에서 만든다.
+      # VITE_BILLING_ENABLED는 비밀값이 아니라 Variables(vars)에 둔다. 없으면 빈 값이라
+      # 신규 유료 구독이 "준비 중"으로 닫힌 채 빌드된다.
       - name: Write .envs/.env.prod
         working-directory: frontend
         run: |
@@ -41,6 +43,8 @@ jobs:
           cat <<EOF > .envs/.env.prod
           VITE_API_BASE_URL=${{ secrets.VITE_API_BASE_URL }}
           VITE_KAKAO_JS_KEY=${{ secrets.VITE_KAKAO_JS_KEY }}
+          VITE_TOSS_CLIENT_KEY=${{ secrets.VITE_TOSS_CLIENT_KEY }}
+          VITE_BILLING_ENABLED=${{ vars.VITE_BILLING_ENABLED }}
           EOF
 
       - name: Build
