@@ -46,6 +46,10 @@ Vite + React + TypeScript 기반 SPA입니다. 백엔드(Django + DRF)와는 완
    # "결제위젯 연동 키"는 자동결제 API를 지원하지 않으니 주의. 시크릿
    # 키는 절대 여기 넣지 않는다(백엔드 backend/.envs/.env.dev 전용).
    VITE_TOSS_CLIENT_KEY=<토스페이먼츠 API 개별 연동 클라이언트 키>
+
+   # 신규 유료 구독을 받을지. true가 아니면 요금제 카드의 "시작하기"가 "준비 중"으로
+   # 닫힌다(features/billing/launch.ts). 로컬에서 테스트 키로 결제를 확인할 때 켠다.
+   VITE_BILLING_ENABLED=true
    ```
 
    `VITE_API_BASE_URL`이 실행 중인 백엔드 주소를 가리키는지 확인하세요. 카카오 로그인 버튼을 안 쓸 거면 `VITE_KAKAO_JS_KEY`는, 요금제 페이지의 구독 버튼을 안 쓸 거면 `VITE_TOSS_CLIENT_KEY`는 비워둬도 되지만, 그 경우 해당 버튼은 에러를 띄웁니다.
