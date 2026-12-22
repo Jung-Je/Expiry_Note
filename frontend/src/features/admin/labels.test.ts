@@ -16,6 +16,7 @@ function makeUser(overrides: Partial<AdminUser>): AdminUser {
     plan_period_end: null,
     is_plan_admin_granted: false,
     has_password: true,
+    can_receive_email: true,
     ...overrides,
   }
 }

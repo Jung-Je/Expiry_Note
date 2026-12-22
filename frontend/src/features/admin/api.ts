@@ -17,6 +17,8 @@ export interface AdminUser {
   is_plan_admin_granted: boolean
   // 카카오로 가입해 비밀번호가 없으면 false. 재설정 메일을 보낼 수 없다.
   has_password: boolean
+  // 카카오에서 이메일을 받지 못한 가짜 주소면 false. 인증 처리할 주소가 없다.
+  can_receive_email: boolean
 }
 
 /** 관리자 목록 API 공통 응답. 한 페이지는 20건이다(백엔드 AdminPagination). */

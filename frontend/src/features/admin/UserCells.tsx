@@ -269,6 +269,9 @@ export function UserEmailVerifyCell({ user }: { user: AdminUser }) {
   if (user.is_email_verified) {
     return <span>완료</span>
   }
+  if (!user.can_receive_email) {
+    return <span className="text-xs text-slate-400">미완료 · 받을 주소 없음(카카오)</span>
+  }
 
   function close() {
     setIsConfirming(false)
