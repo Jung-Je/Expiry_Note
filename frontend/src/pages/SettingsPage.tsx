@@ -14,7 +14,7 @@ import {
   useSubscriptionQuery,
 } from '../features/billing/hooks'
 import { isBillingOpen } from '../features/billing/launch'
-import { startCardRegistration } from '../features/billing/toss'
+import { isUserCancel, startCardRegistration } from '../features/billing/toss'
 import { extractErrorMessage } from '../lib/api'
 import type { Inquiry, InquiryCategory } from '../features/support/api'
 import { useCreateInquiryMutation, useMyInquiriesQuery } from '../features/support/hooks'
@@ -524,9 +524,10 @@ function PricingTab() {
         customerEmail: user?.email,
         customerName: user?.name,
       })
-    } catch {
-      setError('결제창을 여는 데 실패했습니다. 잠시 후 다시 시도해주세요.')
+    } catch (caught) {
       setIsRedirecting(false)
+      if (isUserCancel(caught)) return
+      setError('결제창을 여는 데 실패했습니다. 잠시 후 다시 시도해주세요.')
     }
   }
 

@@ -76,3 +76,8 @@ export async function startCardRegistration(options: {
     customerName: options.customerName,
   })
 }
+
+/** 회원이 카드 등록 창을 직접 닫았는지. 토스 SDK는 이때 `code: 'USER_CANCEL'`로 거절한다. 실패로 보여주지 않는다. */
+export function isUserCancel(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'USER_CANCEL'
+}
