@@ -3,6 +3,9 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
+# 카카오에서 이메일 제공에 동의하지 않은 회원에게 붙이는 가짜 주소의 도메인. 메일이 가지 않는다.
+PLACEHOLDER_EMAIL_DOMAIN = "users.noreply.expirynote"
+
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
@@ -77,3 +80,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+    @property
+    def has_real_email(self) -> bool:
+        """메일을 실제로 받을 수 있는 주소인지. 카카오 가짜 주소면 False."""
+        return not self.email.lower().endswith(f"@{PLACEHOLDER_EMAIL_DOMAIN}")
