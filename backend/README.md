@@ -217,6 +217,7 @@ backend/
 | POST | `login/` | 이메일 로그인 → `{ access, user }` (refresh는 httpOnly 쿠키로) |
 | POST | `token/refresh/` | httpOnly 쿠키의 refresh token으로 access token 재발급 → `{ access }` |
 | POST | `email/verify/` | 이메일 인증 링크의 `uid`/`token`으로 인증 완료 처리 |
+| POST | `email/verify/resend/` | 인증 메일 다시 받기. 이미 인증했거나 카카오 가짜 주소면 400 (인증 필요) |
 | POST | `password/reset/` | 비밀번호 재설정 메일 발송 (가입 여부와 무관하게 항상 200) |
 | POST | `password/reset/confirm/` | `uid`/`token`/`new_password`로 비밀번호 변경 |
 | POST | `password/change/` | 로그인 상태에서 `current_password`/`new_password`로 비밀번호 변경 (인증 필요) |
@@ -230,7 +231,7 @@ backend/
 - 카카오 로그인은 프론트엔드가 카카오 JS SDK(`Kakao.Auth.authorize()`)로 인가 코드(`code`)만 받아서 넘기고, 그 코드를 `access_token`으로 교환하는 건 반드시 백엔드가 합니다(`exchange_kakao_code`, `apps/accounts/services/kakao.py`) — client_secret처럼 프론트로 넘기면 안 되는 값이 필요할 수 있어서입니다. 교환한 `access_token`으로 카카오 사용자 정보 API를 호출해 검증한 뒤 로컬 사용자와 매칭/생성합니다. `redirect_uri`는 프론트가 `authorize()` 호출 때 쓴 값과 정확히 같아야 합니다(카카오 쪽 검증 대상).
 - **토큰 관리**: access 30분/refresh 14일, 재발급마다 refresh를 로테이션하고 옛 토큰은 블랙리스트 처리(`SIMPLE_JWT`). 비밀번호 변경/재설정/회원탈퇴 시점엔 그 유저의 발급된 refresh token을 전부 블랙리스트 처리해 기존 세션을 강제 종료합니다(`apps/accounts/services/token_revocation.py`).
 - **refresh token은 httpOnly 쿠키로만 오갑니다** — `login/`·`token/refresh/`·`kakao/login/` 응답 바디에는 access token과 user 정보만 들어있고, refresh token은 JS가 접근할 수 없는 httpOnly 쿠키(`Set-Cookie`, `/api/v1/auth/` 경로로 범위 제한)로만 내려갑니다. 재발급도 그 쿠키를 읽어서 하므로 프론트가 body로 refresh를 보낼 필요가 없습니다 — 브라우저가 쿠키를 자동으로 실어 보냅니다(`apps/accounts/cookies.py`). 크로스오리진(로컬 dev 기준 5173→8000)으로 쿠키를 주고받아야 해서 `CORS_ALLOW_CREDENTIALS=True`이고, 프론트도 axios `withCredentials: true`가 필요합니다.
-- **Rate limiting**: 위 표의 `signup/`·`login/`·`token/refresh/`·`email/verify/`·`password/reset/`·`password/reset/confirm/`·`password/change/`·`kakao/login/`은 IP 기준으로 스로틀됩니다(`ScopedRateThrottle`, rate는 `config/settings/base.py`의 `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]`).
+- **Rate limiting**: 위 표의 `signup/`·`login/`·`token/refresh/`·`email/verify/`·`password/reset/`·`password/reset/confirm/`·`password/change/`·`kakao/login/`은 IP 기준으로, 로그인이 필요한 `email/verify/resend/`는 회원 기준으로 스로틀됩니다(`ScopedRateThrottle`, rate는 `config/settings/base.py`의 `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]`).
 
 ## API — 그 밖의 엔드포인트
 
@@ -256,8 +257,11 @@ backend/
 | `admin/overview/` | 개요 대시보드 (회원·구독·매출 현황) |
 | `admin/logs/` | 관리자 작업 기록 |
 | `auth/admin/users/`, `auth/admin/users/<id>/` | 회원 목록·상세, 계정 비활성화 |
+| `auth/admin/users/<id>/verify-email/` | 이메일 인증 완료 처리 (카카오 가짜 주소는 거절) |
+| `auth/admin/users/<id>/password-reset/` | 비밀번호 재설정 메일 발송 |
 | `admin/users/<id>/summary/` | 회원 상세 요약 |
 | `billing/admin/payments/` | 전체 결제 내역 |
+| `billing/admin/payments/<id>/refund/` | 결제 전액 환불 |
 | `billing/admin/users/<id>/subscription/` | 결제 없이 요금제 부여 |
 | `support/admin/inquiries/`, `support/admin/inquiries/<id>/` | 문의 목록, 답변 |
 | `notifications/admin/notices/` | 공지 발송 (인앱 알림) |
