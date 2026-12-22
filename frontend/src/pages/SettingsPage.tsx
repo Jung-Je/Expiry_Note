@@ -104,10 +104,12 @@ function ProfileTab() {
           </label>
           <input
             id="email"
-            value={user?.email ?? ''}
+            // 카카오에서 이메일을 받지 못하면 메일이 가지 않는 가짜 주소로 가입돼서 그 주소는 보여 주지 않는다.
+            value={user ? (user.can_receive_email ? user.email : '카카오에서 이메일을 받지 않았어요') : ''}
             disabled
             className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500"
           />
+          {user && !user.is_email_verified && user.can_receive_email && <EmailVerificationNotice />}
         </div>
 
         {status === 'success' && <p className="text-sm text-emerald-600">저장되었습니다.</p>}
@@ -121,6 +123,43 @@ function ProfileTab() {
           변경사항 저장
         </button>
       </form>
+    </div>
+  )
+}
+
+/** 이메일 인증을 아직 안 한 회원에게 인증 메일을 다시 받을 수 있게 한다. */
+function EmailVerificationNotice() {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [errorMessage, setErrorMessage] = useState('')
+
+  async function handleResend() {
+    setStatus('sending')
+    try {
+      await authApi.resendVerificationEmail()
+      setStatus('sent')
+    } catch (caught) {
+      setErrorMessage(extractErrorMessage(caught, '메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요.'))
+      setStatus('error')
+    }
+  }
+
+  return (
+    <div className="mt-1 text-sm">
+      <p className="text-amber-700">
+        이메일 인증이 아직 끝나지 않았어요.{' '}
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={status === 'sending'}
+          className="font-medium text-brand hover:text-brand-hover disabled:opacity-50"
+        >
+          {status === 'sent' ? '다시 보내기' : '인증 메일 다시 보내기'}
+        </button>
+      </p>
+      {status === 'sent' && (
+        <p className="mt-1 text-emerald-600">인증 메일을 보냈어요. 메일함과 스팸함을 확인해주세요.</p>
+      )}
+      {status === 'error' && <p className="mt-1 text-red-600">{errorMessage}</p>}
     </div>
   )
 }
@@ -521,7 +560,8 @@ function PricingTab() {
       await startCardRegistration({
         customerKey: subscription.customer_key,
         plan,
-        customerEmail: user?.email,
+        // 카카오 가짜 주소는 토스에 넘기지 않는다(영수증 메일이 갈 곳이 없다).
+        customerEmail: user?.can_receive_email ? user.email : undefined,
         customerName: user?.name,
       })
     } catch (caught) {

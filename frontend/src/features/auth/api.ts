@@ -10,6 +10,8 @@ export interface User {
   is_email_verified: boolean
   signup_source: SignupSource
   date_joined: string
+  // 카카오에서 이메일을 받지 못해 가짜 주소로 가입했으면 false. 인증 메일을 받을 수 없다.
+  can_receive_email: boolean
 }
 
 export interface AuthResponse {
@@ -84,4 +86,9 @@ export async function confirmPasswordReset(payload: {
 export async function verifyEmail(payload: { uid: string; token: string }): Promise<User> {
   const { data } = await api.post<User>('/auth/email/verify/', payload)
   return data
+}
+
+/** 로그인한 회원에게 인증 메일을 다시 보낸다. 시간당 5번까지. */
+export async function resendVerificationEmail(): Promise<void> {
+  await api.post('/auth/email/verify/resend/')
 }
