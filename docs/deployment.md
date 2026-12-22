@@ -112,7 +112,13 @@ docker compose -f docker-compose.prod.yml up -d --build
 ## 6. 배포 후 별도로 해야 하는 것 (이 문서 밖의 작업)
 
 - **카카오 디벨로퍼스**: 내 애플리케이션 > 플랫폼에 실제 프론트 도메인을 Web 플랫폼으로 등록, 카카오 로그인 Redirect URI에 실제 도메인 추가
-- **토스페이먼츠**: 사업자 등록 후 운영(live) API 키 발급받아 `backend/.envs/.env.prod`의 `TOSS_CLIENT_KEY`/`TOSS_SECRET_KEY` 교체(프론트 쪽 `VITE_TOSS_CLIENT_KEY`도 함께)
+- **토스페이먼츠(유료 결제 오픈)**: 사업자 등록 후 운영(live) API 키를 발급받아 아래 순서로 엽니다. 코드는 바꾸지 않습니다.
+  1. 서버의 `backend/.envs/.env.prod`에 `TOSS_CLIENT_KEY`/`TOSS_SECRET_KEY`를 운영 키로 넣고 백엔드를 다시 띄웁니다.
+  2. GitHub Secrets에 `VITE_TOSS_CLIENT_KEY`(운영 클라이언트 키), GitHub Variables에 `VITE_BILLING_ENABLED=true`를 등록합니다.
+  3. `Deploy frontend` 워크플로를 실행합니다. 요금제 카드의 "준비 중"이 "시작하기"로 바뀝니다.
+  4. 소액으로 카드 등록 → 결제 → 관리자 환불을 한 번 확인합니다.
+
+  다시 닫으려면 `VITE_BILLING_ENABLED`를 지우고 프론트만 다시 배포합니다. 이미 결제 중인 회원의 자동 결제는 그대로 돕니다.
 - **Gmail SMTP 발송량**: 사용자가 늘면 일일 500통 제한에 걸릴 수 있음 — 그때 SendGrid/Resend 등으로 교체 검토(`EMAIL_*` env var만 바꾸면 됨, 코드 변경 불필요)
 
 ## 프론트엔드는?
@@ -120,6 +126,6 @@ docker compose -f docker-compose.prod.yml up -d --build
 Vite+React 정적 빌드를 같은 서버의 Caddy가 직접 서빙합니다(프론트 컨테이너는 없음). `docker-compose.prod.yml`이 `./frontend/dist`를 Caddy 컨테이너의 `/srv/frontend`로 마운트하고, `Caddyfile`의 루트 도메인 블록이 `try_files {path} /index.html`로 SPA 라우팅을 처리합니다(`Caddyfile.example` 참고).
 
 - **빌드와 업로드는 GitHub Actions가 함**: `.github/workflows/deploy-frontend.yml`이 GitHub 러너에서 빌드해 `dist/`를 서버로 scp합니다(1GB 서버에서 빌드하지 않기 위함). 지금은 서버를 내려 두어 Actions 탭에서 수동 실행만 되고, `main`에 `frontend/**` 변경이 들어갈 때 자동으로 돌게 하려면 이 파일의 `push` 트리거 주석을 풀면 됩니다. `appleboy/scp-action`은 `overwrite: true`가 없으면 이미 있는 파일을 조용히 건너뛰어 옛 번들이 남으니 지우지 말 것
-- **빌드 환경 변수**: `VITE_API_BASE_URL`(`https://api.example.com/api/v1` — `/api/v1`까지 포함), `VITE_KAKAO_JS_KEY`는 GitHub Secrets에 등록 — 자세한 값은 [`frontend/README.md`](../frontend/README.md) 참고
+- **빌드 환경 변수**: `VITE_API_BASE_URL`(`https://api.example.com/api/v1` — `/api/v1`까지 포함), `VITE_KAKAO_JS_KEY`, `VITE_TOSS_CLIENT_KEY`는 GitHub Secrets에, 결제 오픈 여부 `VITE_BILLING_ENABLED`는 GitHub Variables에 등록 — 자세한 값은 [`frontend/README.md`](../frontend/README.md) 참고
 - **Vercel/Cloudflare Pages를 쓰지 않는 이유**: 현재 도메인(`웹.한국` 하위 한글 IDN)을 두 서비스 모두 등록 가능한 도메인으로 인식하지 못해 연결할 수 없었음. 일반 `.com`/`.kr` 도메인이라면 정적 호스팅도 가능
 - **한글 도메인 주의**: 브라우저는 퓨니코드로 요청하므로 `backend/.envs/.env.prod`의 `ALLOWED_HOSTS`/`CORS_ALLOWED_ORIGINS`에 한글 표기와 퓨니코드 표기를 둘 다 넣어야 함
