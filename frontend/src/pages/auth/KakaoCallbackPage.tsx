@@ -24,10 +24,11 @@ export function KakaoCallbackPage() {
     loginWithKakao(code, getKakaoRedirectUri())
       .then(() => navigate('/', { replace: true }))
       .catch((error: unknown) => {
-        // 관리자가 비활성화한 계정은 403 + 안내 문구로 온다 — 일반 실패와
-        // 구분되도록 서버 문구를 그대로 보여준다.
-        if (axios.isAxiosError(error) && error.response?.status === 403) {
-          const detail: unknown = error.response.data?.detail
+        // 비활성화된 계정(403)과 인증 안 된 같은 이메일 계정(409)은 안내 문구로 온다.
+        // 일반 실패와 구분되도록 서버 문구를 그대로 보여준다.
+        const httpStatus = axios.isAxiosError(error) ? error.response?.status : undefined
+        if (axios.isAxiosError(error) && (httpStatus === 403 || httpStatus === 409)) {
+          const detail: unknown = error.response?.data?.detail
           if (typeof detail === 'string') {
             setErrorMessage(detail)
           }
