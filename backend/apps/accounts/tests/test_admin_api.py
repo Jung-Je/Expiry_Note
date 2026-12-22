@@ -223,7 +223,9 @@ class TestAdminUserDetailAPI:
         normal_user.save(update_fields=["kakao_id"])
         staff_client.patch(f"/api/v1/auth/admin/users/{normal_user.id}/", {"is_active": False})
 
-        response = _kakao_login({"id": 777, "kakao_account": {"email": normal_user.email}})
+        response = _kakao_login(
+            {"id": 777, "kakao_account": _verified_kakao_email(normal_user.email)}
+        )
 
         assert response.status_code == 403
         assert "access" not in response.data
@@ -235,7 +237,9 @@ class TestAdminUserDetailAPI:
         # 연결(kakao_id 저장)도, 로그인도 되면 안 된다.
         staff_client.patch(f"/api/v1/auth/admin/users/{normal_user.id}/", {"is_active": False})
 
-        response = _kakao_login({"id": 888, "kakao_account": {"email": normal_user.email}})
+        response = _kakao_login(
+            {"id": 888, "kakao_account": _verified_kakao_email(normal_user.email)}
+        )
 
         assert response.status_code == 403
         normal_user.refresh_from_db()
@@ -352,6 +356,10 @@ class TestAdminUserPasswordResetAPI:
         by_email = {u["email"]: u for u in response.data["results"]}
         assert by_email[normal_user.email]["has_password"] is True
         assert by_email[kakao_user.email]["has_password"] is False
+
+
+def _verified_kakao_email(email: str) -> dict:
+    return {"email": email, "is_email_valid": True, "is_email_verified": True}
 
 
 def _kakao_login(profile: dict):

@@ -130,6 +130,8 @@ def test_kakao_login_sets_refresh_cookie_and_omits_it_from_body():
         "id": 999999,
         "kakao_account": {
             "email": "kakao-cookie@example.com",
+            "is_email_valid": True,
+            "is_email_verified": True,
             "profile": {"nickname": "카카오유저"},
         },
     }

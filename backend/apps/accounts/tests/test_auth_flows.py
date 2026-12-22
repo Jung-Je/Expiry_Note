@@ -4,6 +4,7 @@ import pytest
 from django.core import mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -12,6 +13,7 @@ from apps.accounts.services import (
     InvalidKakaoCode,
     InvalidKakaoToken,
     InvalidVerificationToken,
+    UnverifiedEmailAccountExists,
     change_password,
     confirm_password_reset,
     exchange_kakao_code,
@@ -134,6 +136,8 @@ def test_kakao_login_creates_user_from_profile():
         "id": 123456789,
         "kakao_account": {
             "email": "kakao-user@example.com",
+            "is_email_valid": True,
+            "is_email_verified": True,
             "profile": {"nickname": "카카오유저"},
         },
     }
@@ -175,7 +179,11 @@ def test_kakao_login_falls_back_to_properties_nickname():
     # 프로필 동의가 없으면 properties.nickname을 쓴다.
     fake_response = {
         "id": 999,
-        "kakao_account": {"email": "no-profile-consent@example.com"},
+        "kakao_account": {
+            "email": "no-profile-consent@example.com",
+            "is_email_valid": True,
+            "is_email_verified": True,
+        },
         "properties": {"nickname": "레거시닉네임"},
     }
     with patch("apps.accounts.services.kakao.requests.get") as mock_get:
@@ -275,3 +283,170 @@ def test_exchange_kakao_code_rejects_invalid_code():
 
         with pytest.raises(InvalidKakaoCode):
             exchange_kakao_code(code="bad-code", redirect_uri="http://localhost:5173/x")
+
+
+def _kakao_user_from(profile: dict) -> User:
+    with patch("apps.accounts.services.kakao.requests.get") as mock_get:
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = profile
+        return get_or_create_kakao_user("fake-kakao-access-token")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "flags",
+    [
+        {"is_email_valid": True, "is_email_verified": False},
+        {"is_email_valid": False, "is_email_verified": True},
+        {},
+    ],
+)
+def test_kakao_login_does_not_link_an_unverified_email_to_an_existing_account(flags):
+    # 카카오계정에 남의 이메일을 인증 없이 적어 두고 로그인해도 그 사람 계정에 연결되면 안 된다.
+    victim = User.objects.create_user(
+        email="victim@example.com", password="a-strong-pass-1", name="피해자"
+    )
+
+    user = _kakao_user_from({"id": 555, "kakao_account": {"email": victim.email, **flags}})
+
+    assert user.pk != victim.pk
+    victim.refresh_from_db()
+    assert victim.kakao_id is None
+    # 믿을 수 없는 이메일은 쓰지 않고 가짜 주소로 새로 가입시킨다.
+    assert user.email == "kakao_555@users.noreply.expirynote"
+    assert user.is_email_verified is False
+
+
+@pytest.mark.django_db
+def test_kakao_login_links_a_verified_email_to_an_existing_account():
+    owner = User.objects.create_user(
+        email="owner@example.com", password="a-strong-pass-1", name="주인", is_email_verified=True
+    )
+
+    user = _kakao_user_from(
+        {
+            "id": 556,
+            "kakao_account": {
+                "email": owner.email,
+                "is_email_valid": True,
+                "is_email_verified": True,
+            },
+        }
+    )
+
+    assert user.pk == owner.pk
+    owner.refresh_from_db()
+    assert owner.kakao_id == "556"
+
+
+@pytest.mark.django_db
+def test_email_signup_rejects_the_kakao_placeholder_domain():
+    response = APIClient().post(
+        "/api/v1/auth/signup/",
+        {
+            "email": "kakao_4242@users.noreply.expirynote",
+            "password": "a-strong-pass-1",
+            "password_confirm": "a-strong-pass-1",
+            "name": "가로채기",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "email" in response.data
+    assert not User.objects.filter(email__iexact="kakao_4242@users.noreply.expirynote").exists()
+
+
+@pytest.mark.django_db
+def test_kakao_login_does_not_link_to_an_unverified_email_account():
+    # 공격자가 피해자 이메일로 먼저 가입해 두고 인증은 안 한 상황. 피해자가 카카오로 로그인해도
+    # 그 계정에 연결되면 안 된다(연결되면 공격자가 비밀번호로 같은 계정에 들어온다).
+    squatted = User.objects.create_user(
+        email="victim@example.com", password="attacker-pass-1", name="선점"
+    )
+    profile = {
+        "id": 557,
+        "kakao_account": {
+            "email": squatted.email,
+            "is_email_valid": True,
+            "is_email_verified": True,
+        },
+    }
+
+    with pytest.raises(UnverifiedEmailAccountExists):
+        _kakao_user_from(profile)
+
+    squatted.refresh_from_db()
+    assert squatted.kakao_id is None
+    assert User.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_kakao_login_view_explains_an_unverified_email_account():
+    User.objects.create_user(email="victim@example.com", password="attacker-pass-1", name="선점")
+    profile = {
+        "id": 558,
+        "kakao_account": {
+            "email": "victim@example.com",
+            "is_email_valid": True,
+            "is_email_verified": True,
+        },
+    }
+    with (
+        patch("apps.accounts.services.kakao.requests.post") as mock_post,
+        patch("apps.accounts.services.kakao.requests.get") as mock_get,
+    ):
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = {"access_token": "fake-kakao-access-token"}
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = profile
+        response = APIClient().post(
+            "/api/v1/auth/kakao/login/",
+            {"code": "fake-code", "redirect_uri": "http://localhost:5173/auth/kakao/callback"},
+        )
+
+    assert response.status_code == 409
+    assert "비밀번호 재설정" in response.data["detail"]
+    assert "access" not in response.data
+
+
+@pytest.mark.django_db
+def test_kakao_login_replaces_the_placeholder_once_kakao_verifies_the_email():
+    first = _kakao_user_from(
+        {"id": 559, "kakao_account": {"email": "later@example.com", "is_email_verified": False}}
+    )
+    assert first.has_real_email is False
+
+    again = _kakao_user_from(
+        {
+            "id": 559,
+            "kakao_account": {
+                "email": "later@example.com",
+                "is_email_valid": True,
+                "is_email_verified": True,
+            },
+        }
+    )
+
+    assert again.pk == first.pk
+    assert again.email == "later@example.com"
+    assert again.is_email_verified is True
+
+
+@pytest.mark.django_db
+def test_kakao_login_keeps_the_placeholder_when_the_email_belongs_to_someone_else():
+    User.objects.create_user(email="taken@example.com", password="a-strong-pass-1", name="주인")
+    first = _kakao_user_from({"id": 560, "kakao_account": {}})
+
+    again = _kakao_user_from(
+        {
+            "id": 560,
+            "kakao_account": {
+                "email": "taken@example.com",
+                "is_email_valid": True,
+                "is_email_verified": True,
+            },
+        }
+    )
+
+    assert again.pk == first.pk
+    assert again.email == "kakao_560@users.noreply.expirynote"
