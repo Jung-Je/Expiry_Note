@@ -15,6 +15,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
     is_plan_admin_granted = serializers.SerializerMethodField()
     # 카카오로 가입해 비밀번호가 없는 계정은 재설정 메일을 보낼 수 없다.
     has_password = serializers.SerializerMethodField()
+    # 카카오 가짜 주소면 false. 이메일 인증 처리 버튼을 숨기는 데 쓴다.
+    can_receive_email = serializers.BooleanField(source="has_real_email", read_only=True)
 
     class Meta:
         model = User
@@ -31,6 +33,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "plan_period_end",
             "is_plan_admin_granted",
             "has_password",
+            "can_receive_email",
         ]
         # is_staff는 조회만 한다(프론트가 관리자 계정의 비활성화 버튼을 숨기는 데 씀).
         read_only_fields = [

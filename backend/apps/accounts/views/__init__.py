@@ -7,6 +7,7 @@ from apps.accounts.views.admin import (
 from apps.accounts.views.auth import (
     ChangePasswordView,
     EmailVerificationConfirmView,
+    EmailVerificationResendView,
     KakaoLoginView,
     LoginView,
     LogoutView,
@@ -24,6 +25,7 @@ __all__ = [
     "AdminUserPasswordResetView",
     "ChangePasswordView",
     "EmailVerificationConfirmView",
+    "EmailVerificationResendView",
     "KakaoLoginView",
     "LoginView",
     "LogoutView",

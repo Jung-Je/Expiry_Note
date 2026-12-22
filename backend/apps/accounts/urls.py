@@ -7,6 +7,7 @@ from apps.accounts.views import (
     AdminUserPasswordResetView,
     ChangePasswordView,
     EmailVerificationConfirmView,
+    EmailVerificationResendView,
     KakaoLoginView,
     LoginView,
     LogoutView,
@@ -23,6 +24,11 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("token/refresh/", TokenRefreshView.as_view(), name="auth-token-refresh"),
     path("email/verify/", EmailVerificationConfirmView.as_view(), name="auth-email-verify"),
+    path(
+        "email/verify/resend/",
+        EmailVerificationResendView.as_view(),
+        name="auth-email-verify-resend",
+    ),
     path("password/reset/", PasswordResetRequestView.as_view(), name="auth-password-reset"),
     path(
         "password/reset/confirm/",

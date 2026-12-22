@@ -2,9 +2,13 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.accounts.models.user import PLACEHOLDER_EMAIL_DOMAIN
 
 
 class UserSerializer(serializers.ModelSerializer):
+    # 카카오 가짜 주소면 false. 인증 메일 재발송 버튼을 숨기는 데 쓴다.
+    can_receive_email = serializers.BooleanField(source="has_real_email", read_only=True)
+
     class Meta:
         model = User
         fields = [
@@ -15,6 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_email_verified",
             "signup_source",
             "date_joined",
+            "can_receive_email",
         ]
         read_only_fields = fields
 
@@ -26,6 +31,9 @@ class SignupSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=50)
 
     def validate_email(self, value: str) -> str:
+        # 카카오 가짜 주소를 먼저 가져가면 그 카카오 사용자가 이메일 중복으로 가입하지 못한다.
+        if value.lower().endswith(f"@{PLACEHOLDER_EMAIL_DOMAIN}"):
+            raise serializers.ValidationError("사용할 수 없는 이메일입니다.")
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("이미 가입된 이메일입니다.")
         return value

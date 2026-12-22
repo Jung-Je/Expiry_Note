@@ -1,3 +1,6 @@
+import logging
+from smtplib import SMTPException
+
 from django.conf import settings
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -23,21 +26,26 @@ from apps.accounts.serializers import (
     UserSerializer,
 )
 from apps.accounts.services import (
+    CannotResendVerification,
     InactiveKakaoUser,
     InvalidCurrentPassword,
     InvalidKakaoCode,
     InvalidKakaoToken,
     InvalidResetToken,
     InvalidVerificationToken,
+    UnverifiedEmailAccountExists,
     change_password,
     confirm_password_reset,
     exchange_kakao_code,
     get_or_create_kakao_user,
     request_password_reset,
+    resend_verification_email,
     signup,
     verify_email,
     withdraw,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SignupView(APIView):
@@ -153,6 +161,26 @@ class EmailVerificationConfirmView(APIView):
         return Response(UserSerializer(user).data)
 
 
+class EmailVerificationResendView(APIView):
+    """로그인한 회원이 인증 메일을 다시 받는다. 이미 인증했거나 메일을 받을 수 없는 계정은 400."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "auth-email-verify-resend"
+
+    def post(self, request):
+        try:
+            resend_verification_email(request.user)
+        except CannotResendVerification as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except (SMTPException, OSError):
+            logger.exception("인증 메일 재발송 실패 (user_id=%s)", request.user.pk)
+            return Response(
+                {"detail": "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "auth-password-reset-request"
@@ -209,6 +237,15 @@ class KakaoLoginView(APIView):
             return Response(
                 {"detail": "비활성화된 계정입니다. 관리자에게 문의해주세요."},
                 status=status.HTTP_403_FORBIDDEN,
+            )
+        except UnverifiedEmailAccountExists:
+            return Response(
+                {
+                    "detail": "이 이메일로 가입한 계정이 있지만 이메일 인증이 안 되어 있어요. "
+                    "비밀번호 재설정으로 이메일을 확인한 뒤 로그인해서 인증을 마치면 "
+                    "카카오로도 로그인할 수 있어요."
+                },
+                status=status.HTTP_409_CONFLICT,
             )
         refresh = RefreshToken.for_user(user)
         response = Response(

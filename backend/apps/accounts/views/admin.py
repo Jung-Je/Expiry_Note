@@ -103,6 +103,8 @@ class AdminUserEmailVerifyView(APIView):
 
     def post(self, request, pk: int):
         user = get_object_or_404(User.objects.select_related("subscription"), pk=pk)
+        if not user.has_real_email:
+            raise ValidationError("카카오에서 이메일을 받지 않은 계정이라 인증할 주소가 없습니다.")
         if not user.is_email_verified:
             user.is_email_verified = True
             user.save(update_fields=["is_email_verified"])
