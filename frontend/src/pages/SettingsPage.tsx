@@ -13,6 +13,8 @@ import {
   usePaymentsQuery,
   useSubscriptionQuery,
 } from '../features/billing/hooks'
+import { isBillingOpen } from '../features/billing/launch'
+import { startCardRegistration } from '../features/billing/toss'
 import { extractErrorMessage } from '../lib/api'
 import type { Inquiry, InquiryCategory } from '../features/support/api'
 import { useCreateInquiryMutation, useMyInquiriesQuery } from '../features/support/hooks'
@@ -498,13 +500,11 @@ const PLAN_CARDS: {
 ]
 
 function PricingTab() {
-  // TODO: 사업자 등록 완료 후 아래 user 되돌리기 (handleSubscribe에서 사용)
-  // const { user } = useAuth()
+  const { user } = useAuth()
   const { data: subscription, isLoading } = useSubscriptionQuery()
   const changePlan = useChangePlanMutation()
   const cancelSubscription = useCancelSubscriptionMutation()
-  // TODO: 사업자 등록 완료 후 아래 isRedirecting 되돌리기
-  // const [isRedirecting, setIsRedirecting] = useState(false)
+  const [isRedirecting, setIsRedirecting] = useState(false)
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -513,24 +513,22 @@ function PricingTab() {
   const isCanceling = subscription?.status === 'canceled'
   const isAdminGranted = subscription?.is_admin_granted ?? false
 
-  // TODO: 사업자 등록 완료 후 아래 handleSubscribe 되돌리기
-  //   (import { startCardRegistration } from '../features/billing/toss' 도 함께 추가)
-  // async function handleSubscribe(plan: PaidPlan) {
-  //   if (!subscription) return
-  //   setError(null)
-  //   setIsRedirecting(true)
-  //   try {
-  //     await startCardRegistration({
-  //       customerKey: subscription.customer_key,
-  //       plan,
-  //       customerEmail: user?.email,
-  //       customerName: user?.name,
-  //     })
-  //   } catch {
-  //     setError('결제창을 여는 데 실패했습니다. 잠시 후 다시 시도해주세요.')
-  //     setIsRedirecting(false)
-  //   }
-  // }
+  async function handleSubscribe(plan: PaidPlan) {
+    if (!subscription) return
+    setError(null)
+    setIsRedirecting(true)
+    try {
+      await startCardRegistration({
+        customerKey: subscription.customer_key,
+        plan,
+        customerEmail: user?.email,
+        customerName: user?.name,
+      })
+    } catch {
+      setError('결제창을 여는 데 실패했습니다. 잠시 후 다시 시도해주세요.')
+      setIsRedirecting(false)
+    }
+  }
 
   async function handleChangePlan(plan: PaidPlan) {
     setError(null)
@@ -632,22 +630,25 @@ function PricingTab() {
                     </button>
                   )
                 ) : paidKey === null ? null : !isPaid ? (
-                  // TODO: 사업자 등록 완료 후 아래 결제 시작 버튼으로 되돌리기
-                  // <button
-                  //   type="button"
-                  //   onClick={() => handleSubscribe(paidKey)}
-                  //   disabled={isRedirecting}
-                  //   className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
-                  // >
-                  //   {isRedirecting ? '이동 중...' : '시작하기'}
-                  // </button>
-                  <button
-                    type="button"
-                    disabled
-                    className="w-full cursor-not-allowed rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white/60"
-                  >
-                    준비 중
-                  </button>
+                  isBillingOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSubscribe(paidKey)}
+                      disabled={isRedirecting}
+                      className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"
+                    >
+                      {isRedirecting ? '이동 중...' : '시작하기'}
+                    </button>
+                  ) : (
+                    // 신규 구독을 아직 받지 않는다(features/billing/launch.ts).
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full cursor-not-allowed rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white/60"
+                    >
+                      준비 중
+                    </button>
+                  )
                 ) : (
                   !isCanceling &&
                   !isAdminGranted && (
