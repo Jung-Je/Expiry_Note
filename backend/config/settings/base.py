@@ -138,6 +138,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 REST_FRAMEWORK = {
+    # 요청 제한(429) 문구를 "약 N분 뒤"처럼 바꾼다. 나머지 오류는 DRF 기본 그대로.
+    "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
@@ -156,6 +158,8 @@ REST_FRAMEWORK = {
         "auth-password-reset-request": "5/hour",
         "auth-password-reset-confirm": "10/hour",
         "auth-email-verify": "10/hour",
+        # 인증 메일 재발송. Gmail 일일 발송 한도를 지키려고 낮게 둔다.
+        "auth-email-verify-resend": "5/hour",
         "auth-password-change": "20/hour",
         "auth-token-refresh": "30/min",
         # 결제 시도 남용/카드 대입 공격 방지.
