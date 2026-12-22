@@ -7,6 +7,7 @@ from datetime import date, timedelta
 
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.billing.models import Payment, Subscription
@@ -54,7 +55,8 @@ def _plan_distribution() -> dict[str, int]:
 
 
 def get_admin_overview(*, today: date | None = None) -> dict:
-    today = today or date.today()
+    # 다른 서비스처럼 TIME_ZONE(한국 시간) 기준 오늘. date.today()는 프로세스 시간대 설정에 기댄다.
+    today = today or timezone.localdate()
     this_month_start = today.replace(day=1)
 
     users_by_source = dict(User.objects.values_list("signup_source").annotate(count=Count("id")))
