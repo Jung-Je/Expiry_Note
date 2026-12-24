@@ -159,7 +159,7 @@ uv run python manage.py runscheduler   # 웹 서버(runserver)와는 별개의 �
 
 - `GET /api/v1/billing/subscription/` — 현재 사용자의 구독 상태(플랜/상태/다음 결제일/항목 사용량 `item_count`·`item_limit`) 조회. 구독 레코드가 없으면 무료 플랜으로 자동 생성.
 - `POST /api/v1/billing/subscribe/` — `{"auth_key": "...", "plan": "basic"|"pro"}`로 빌링키를 발급받고 첫 결제를 즉시 청구해 지정한 플랜으로 전환.
-- `POST /api/v1/billing/change-plan/` — `{"plan": "basic"|"pro"}`로 이미 카드가 등록된 유료 구독자를 베이직↔프로 사이에서 전환. 새로 카드를 등록하지 않고, 일할 정산 없이 다음 결제부터 새 플랜 금액이 청구됩니다.
+- `POST /api/v1/billing/change-plan/` — `{"plan": "basic"|"pro"}`로 이미 카드가 등록된 유료 구독자를 베이직↔프로 사이에서 전환. 새로 카드를 등록하지 않습니다. 프로로 올리면 남은 기간의 차액(`upgrade_charge_amounts`)이 바로 결제되고 바로 바뀝니다. 베이직으로 내리면 다음 결제일에 바뀌도록 예약(`pending_plan`)되고, 지금 플랜을 다시 고르면 예약이 취소됩니다.
 - `POST /api/v1/billing/cancel/` — 다음 결제부터 청구를 멈춤(해지). 이미 낸 결제 주기가 끝날 때까지는 지금 플랜이 유지됩니다.
 - `GET /api/v1/billing/payments/` — 결제 내역 조회.
 

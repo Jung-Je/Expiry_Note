@@ -102,8 +102,9 @@ def _make_order_id() -> str:
     return f"order-{uuid.uuid4()}"
 
 
-def _charge_and_record(subscription: Subscription, user: User, *, plan: str) -> Payment:
-    amount = PLAN_MONTHLY_AMOUNT[plan]
+def _charge_and_record(
+    subscription: Subscription, user: User, *, amount: int, order_name: str
+) -> Payment:
     order_id = _make_order_id()
     try:
         result = charge_billing_key(
@@ -111,7 +112,7 @@ def _charge_and_record(subscription: Subscription, user: User, *, plan: str) -> 
             customer_key=subscription.customer_key,
             amount=amount,
             order_id=order_id,
-            order_name=PLAN_ORDER_NAME[plan],
+            order_name=order_name,
             customer_email=user.email,
         )
     except TossAPIError as exc:
@@ -140,6 +141,13 @@ def start_subscription(user: User, *, auth_key: str, plan: str) -> Subscription:
         raise SubscriptionError("올바르지 않은 요금제입니다.")
 
     subscription = get_or_create_subscription(user)
+    # 결제 중에 다시 가입하면 이번 주기 요금이 또 청구된다. 플랜은 change_plan으로 바꾼다.
+    if (
+        subscription.plan in PAID_PLANS
+        and subscription.status == Subscription.Status.ACTIVE
+        and not subscription.is_admin_granted
+    ):
+        raise SubscriptionError("이미 구독 중입니다. 요금제 변경을 이용해주세요.")
 
     try:
         billing_key = issue_billing_key(auth_key=auth_key, customer_key=subscription.customer_key)
@@ -150,15 +158,25 @@ def start_subscription(user: User, *, auth_key: str, plan: str) -> Subscription:
     subscription.billing_key = billing_key
     subscription.save(update_fields=["billing_key"])
 
-    _charge_and_record(subscription, user, plan=plan)
+    _charge_and_record(
+        subscription, user, amount=PLAN_MONTHLY_AMOUNT[plan], order_name=PLAN_ORDER_NAME[plan]
+    )
 
     subscription.plan = plan
     subscription.status = Subscription.Status.ACTIVE
     subscription.current_period_end = timezone.localdate() + timedelta(days=BILLING_PERIOD_DAYS)
     subscription.canceled_at = None
     subscription.is_admin_granted = False
+    subscription.pending_plan = ""
     subscription.save(
-        update_fields=["plan", "status", "current_period_end", "canceled_at", "is_admin_granted"]
+        update_fields=[
+            "plan",
+            "status",
+            "current_period_end",
+            "canceled_at",
+            "is_admin_granted",
+            "pending_plan",
+        ]
     )
     return subscription
 
@@ -198,8 +216,16 @@ def grant_plan(user: User, *, plan: str, period_end: date | None = None) -> Subs
     subscription.is_admin_granted = is_paid
     subscription.current_period_end = new_period_end
     subscription.canceled_at = None
+    subscription.pending_plan = ""
     subscription.save(
-        update_fields=["plan", "status", "is_admin_granted", "current_period_end", "canceled_at"]
+        update_fields=[
+            "plan",
+            "status",
+            "is_admin_granted",
+            "current_period_end",
+            "canceled_at",
+            "pending_plan",
+        ]
     )
     if is_changed:
         notify_plan_granted(subscription)
@@ -255,7 +281,10 @@ def refund_payment(payment: Payment, *, reason: str, end_plan: bool) -> tuple[Pa
         subscription.status = Subscription.Status.ACTIVE
         subscription.current_period_end = None
         subscription.canceled_at = None
-        subscription.save(update_fields=["plan", "status", "current_period_end", "canceled_at"])
+        subscription.pending_plan = ""
+        subscription.save(
+            update_fields=["plan", "status", "current_period_end", "canceled_at", "pending_plan"]
+        )
     notify_payment_refunded(subscription, amount=payment.amount, plan_ended=plan_ended)
     return payment, plan_ended
 
@@ -266,10 +295,38 @@ def _reject_if_admin_granted(subscription: Subscription) -> None:
         raise SubscriptionError("관리자가 부여한 플랜은 직접 변경하거나 해지할 수 없습니다.")
 
 
-def change_plan(user: User, *, plan: str) -> Subscription:
-    """유료 구독자가 베이직과 프로 사이에서 플랜을 바꾼다.
+def upgrade_charge_amount(subscription: Subscription, plan: str) -> int:
+    """더 비싼 플랜으로 올릴 때 지금 청구할 차액. 이번 주기의 남은 일수만큼 일할 계산한다.
 
-    등록된 카드를 그대로 쓴다. 일할 정산 없이 바로 바뀌고, 다음 결제부터 새 금액을 청구한다.
+    원 단위로 올림한다. 결제일 당일(남은 일수 0)이면 0이고, 그날 갱신 결제가 새 금액으로 청구된다.
+
+    Args:
+        subscription: 결제 중인 유료 구독.
+        plan: 올릴 플랜.
+
+    Returns:
+        청구할 금액. 더 싸거나 같은 플랜이면 0.
+    """
+    difference = PLAN_MONTHLY_AMOUNT[plan] - PLAN_MONTHLY_AMOUNT[subscription.plan]
+    if difference <= 0 or subscription.current_period_end is None:
+        return 0
+    remaining_days = (subscription.current_period_end - timezone.localdate()).days
+    remaining_days = max(0, min(BILLING_PERIOD_DAYS, remaining_days))
+    return -(-difference * remaining_days // BILLING_PERIOD_DAYS)
+
+
+def change_plan(user: User, *, plan: str) -> Subscription:
+    """유료 구독자가 베이직과 프로 사이에서 플랜을 바꾼다. 등록된 카드를 그대로 쓴다.
+
+    - 올리기: 남은 기간의 차액(`upgrade_charge_amount`)을 바로 청구하고 바로 바꾼다.
+      결제가 실패하면 바꾸지 않는다.
+    - 내리기: 이번 주기 끝까지 지금 플랜을 유지하고, 다음 결제일에 새 플랜으로 바꿔 그
+      금액을 청구한다(`pending_plan`). 바로 바꾸면 갱신 직전에만 내려 싼 값으로 비싼 플랜을
+      쓸 수 있다.
+    - 지금 플랜을 다시 고르면 예약된 다운그레이드를 취소한다.
+
+    Raises:
+        SubscriptionError: 바꿀 수 없는 상태이거나 차액 결제가 실패했을 때.
     """
     if plan not in PAID_PLANS:
         raise SubscriptionError("올바르지 않은 요금제입니다.")
@@ -278,11 +335,27 @@ def change_plan(user: User, *, plan: str) -> Subscription:
     _reject_if_admin_granted(subscription)
     if subscription.plan not in PAID_PLANS or subscription.status != Subscription.Status.ACTIVE:
         raise SubscriptionError("구독 중인 상태가 아닙니다.")
-    if subscription.plan == plan:
-        raise SubscriptionError("이미 이용 중인 요금제입니다.")
 
+    if subscription.plan == plan:
+        if not subscription.pending_plan:
+            raise SubscriptionError("이미 이용 중인 요금제입니다.")
+        subscription.pending_plan = ""
+        subscription.save(update_fields=["pending_plan"])
+        return subscription
+
+    if PLAN_MONTHLY_AMOUNT[plan] < PLAN_MONTHLY_AMOUNT[subscription.plan]:
+        subscription.pending_plan = plan
+        subscription.save(update_fields=["pending_plan"])
+        return subscription
+
+    amount = upgrade_charge_amount(subscription, plan)
+    if amount > 0:
+        _charge_and_record(
+            subscription, user, amount=amount, order_name=f"{PLAN_ORDER_NAME[plan]} 변경 차액"
+        )
     subscription.plan = plan
-    subscription.save(update_fields=["plan"])
+    subscription.pending_plan = ""
+    subscription.save(update_fields=["plan", "pending_plan"])
     return subscription
 
 
@@ -295,7 +368,9 @@ def cancel_subscription(user: User) -> Subscription:
 
     subscription.status = Subscription.Status.CANCELED
     subscription.canceled_at = timezone.now()
-    subscription.save(update_fields=["status", "canceled_at"])
+    # 해지하면 주기 끝에 무료가 되므로 예약된 다운그레이드는 의미가 없다.
+    subscription.pending_plan = ""
+    subscription.save(update_fields=["status", "canceled_at", "pending_plan"])
     return subscription
 
 
@@ -314,8 +389,18 @@ def renew_due_subscriptions() -> list[Subscription]:
         current_period_end__lte=today,
     )
     for subscription in due_active:
+        # 예약된 다운그레이드는 새 주기가 시작하는 이 결제부터 적용한다.
+        if subscription.pending_plan:
+            subscription.plan = subscription.pending_plan
+            subscription.pending_plan = ""
+            subscription.save(update_fields=["plan", "pending_plan"])
         try:
-            _charge_and_record(subscription, subscription.user, plan=subscription.plan)
+            _charge_and_record(
+                subscription,
+                subscription.user,
+                amount=PLAN_MONTHLY_AMOUNT[subscription.plan],
+                order_name=PLAN_ORDER_NAME[subscription.plan],
+            )
         except SubscriptionError:
             failed_plan_label = subscription.get_plan_display()
             subscription.plan = Subscription.Plan.FREE
@@ -329,7 +414,7 @@ def renew_due_subscriptions() -> list[Subscription]:
     Subscription.objects.filter(
         status=Subscription.Status.CANCELED,
         current_period_end__lte=today,
-    ).update(plan=Subscription.Plan.FREE, status=Subscription.Status.ACTIVE)
+    ).update(plan=Subscription.Plan.FREE, status=Subscription.Status.ACTIVE, pending_plan="")
 
     # 관리자가 기간을 정해 부여한 플랜은 종료일 당일까지 유지하고 다음 날 내린다.
     expired_grants = Subscription.objects.filter(

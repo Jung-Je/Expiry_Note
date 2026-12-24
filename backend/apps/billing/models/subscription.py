@@ -45,6 +45,8 @@ class Subscription(models.Model):
     current_period_end = models.DateField(null=True, blank=True)
     canceled_at = models.DateTimeField(null=True, blank=True)
     is_admin_granted = models.BooleanField(default=False)
+    # 다운그레이드 예약. 다음 결제일에 이 플랜으로 바꾸고 그 금액을 청구한다. 비면 예약 없음.
+    pending_plan = models.CharField(max_length=20, choices=Plan.choices, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -12,8 +12,12 @@ export interface Subscription {
   // 관리자가 결제 없이 부여한 플랜. current_period_end는 유지되는 마지막 날
   // (null이면 기간 제한 없음)이고, 직접 변경·해지할 수 없다.
   is_admin_granted: boolean
+  // 예약된 다운그레이드. 다음 결제일에 이 플랜으로 바뀐다. ''면 예약 없음.
+  pending_plan: PaidPlan | ''
   item_count: number
   item_limit: number | null
+  // 지금 이 플랜으로 올리면 바로 청구되는 차액(남은 기간만큼 일할). 결제 중일 때만 있다.
+  upgrade_charge_amounts: Partial<Record<PaidPlan, number>>
 }
 
 export type PaymentStatus = 'succeeded' | 'failed' | 'refunded'

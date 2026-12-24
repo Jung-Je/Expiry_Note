@@ -1,6 +1,8 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -120,6 +122,27 @@ class TestChangePlanAPI:
 
         assert response.status_code == 200
         assert response.data["plan"] == "pro"
+
+    @pytest.mark.django_db
+    def test_shows_the_upgrade_charge_and_a_scheduled_downgrade(self, client, user):
+        subscription = get_or_create_subscription(user)
+        subscription.plan = Subscription.Plan.BASIC
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.current_period_end = timezone.localdate() + timedelta(days=15)
+        subscription.save()
+
+        response = client.get("/api/v1/billing/subscription/")
+        assert response.data["upgrade_charge_amounts"] == {"pro": 2500}
+        assert response.data["pending_plan"] == ""
+
+        subscription.plan = Subscription.Plan.PRO
+        subscription.save()
+        response = client.post("/api/v1/billing/change-plan/", {"plan": "basic"})
+
+        assert response.status_code == 200
+        assert response.data["plan"] == "pro"
+        assert response.data["pending_plan"] == "basic"
+        assert response.data["upgrade_charge_amounts"] == {}
 
     @pytest.mark.django_db
     def test_rejects_changing_plan_on_a_free_subscription(self, client):

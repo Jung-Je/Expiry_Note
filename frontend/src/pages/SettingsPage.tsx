@@ -538,6 +538,47 @@ const PLAN_CARDS: {
   },
 ]
 
+function planName(plan: Plan): string {
+  return PLAN_CARDS.find((card) => card.key === plan)?.name ?? plan
+}
+
+/**
+ * 플랜 변경 확인. 올리기는 차액이 바로 결제되고, 내리기는 다음 결제일부터 바뀐다
+ * (apps/billing/services/subscription.py의 change_plan).
+ */
+function PlanChangeDialog({
+  plan,
+  chargeAmount,
+  periodEnd,
+  isConfirming,
+  onCancel,
+  onConfirm,
+}: {
+  plan: PaidPlan
+  chargeAmount: number | undefined
+  periodEnd: string | null
+  isConfirming: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const isUpgrade = chargeAmount !== undefined
+  const description = !isUpgrade
+    ? `${periodEnd}까지는 지금 플랜을 그대로 쓰고, 그날 결제부터 ${planName(plan)} 요금이 청구됩니다.`
+    : chargeAmount > 0
+    ? `남은 기간 차액 ${chargeAmount.toLocaleString('ko-KR')}원이 등록된 카드로 바로 결제되고, 지금부터 ${planName(plan)} 플랜을 쓸 수 있습니다. 결제일(${periodEnd})은 그대로입니다.`
+    : `지금부터 ${planName(plan)} 플랜을 쓸 수 있고, 오늘 결제부터 ${planName(plan)} 요금이 청구됩니다.`
+  return (
+    <ConfirmDialog
+      title={`${planName(plan)} 플랜으로 바꿀까요?`}
+      description={description}
+      confirmLabel={isUpgrade && chargeAmount > 0 ? '결제하고 변경' : '변경'}
+      isConfirming={isConfirming}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
+  )
+}
+
 function PricingTab() {
   const { user } = useAuth()
   const { data: subscription, isLoading } = useSubscriptionQuery()
@@ -545,12 +586,14 @@ function PricingTab() {
   const cancelSubscription = useCancelSubscriptionMutation()
   const [isRedirecting, setIsRedirecting] = useState(false)
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false)
+  const [confirmingPlan, setConfirmingPlan] = useState<PaidPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const currentPlan = subscription?.plan ?? 'free'
   const isPaid = currentPlan !== 'free'
   const isCanceling = subscription?.status === 'canceled'
   const isAdminGranted = subscription?.is_admin_granted ?? false
+  const pendingPlan = subscription?.pending_plan || null
 
   async function handleSubscribe(plan: PaidPlan) {
     if (!subscription) return
@@ -572,6 +615,7 @@ function PricingTab() {
   }
 
   async function handleChangePlan(plan: PaidPlan) {
+    setConfirmingPlan(null)
     setError(null)
     try {
       await changePlan.mutateAsync(plan)
@@ -607,6 +651,8 @@ function PricingTab() {
               : '관리자가 부여한 플랜입니다 — 기간 제한 없이 이용할 수 있습니다.'
             : isCanceling
             ? `해지 예약됨 — ${subscription?.current_period_end}까지 현재 플랜이 유지됩니다.`
+            : pendingPlan
+            ? `${subscription?.current_period_end} 결제부터 ${planName(pendingPlan)} 플랜으로 바뀝니다.`
             : `다음 결제일: ${subscription?.current_period_end}`}
         </div>
       )}
@@ -692,16 +738,27 @@ function PricingTab() {
                   )
                 ) : (
                   !isCanceling &&
-                  !isAdminGranted && (
+                  !isAdminGranted &&
+                  (paidKey === pendingPlan ? (
+                    // 다시 지금 플랜을 고르면 백엔드가 예약을 취소한다.
                     <button
                       type="button"
-                      onClick={() => handleChangePlan(paidKey)}
+                      onClick={() => handleChangePlan(currentPlan)}
+                      disabled={changePlan.isPending}
+                      className="w-full rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 disabled:opacity-50"
+                    >
+                      변경 예약됨 · 예약 취소
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingPlan(paidKey)}
                       disabled={changePlan.isPending}
                       className="w-full rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50"
                     >
                       이 플랜으로 변경
                     </button>
-                  )
+                  ))
                 )}
               </div>
             </div>
@@ -710,6 +767,17 @@ function PricingTab() {
       </div>
 
       <PaymentHistorySection />
+
+      {confirmingPlan && subscription && (
+        <PlanChangeDialog
+          plan={confirmingPlan}
+          chargeAmount={subscription.upgrade_charge_amounts[confirmingPlan]}
+          periodEnd={subscription.current_period_end}
+          isConfirming={changePlan.isPending}
+          onCancel={() => setConfirmingPlan(null)}
+          onConfirm={() => handleChangePlan(confirmingPlan)}
+        />
+      )}
 
       {isConfirmingCancel && (
         <ConfirmDialog

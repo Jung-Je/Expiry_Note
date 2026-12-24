@@ -69,6 +69,20 @@ class TestStartSubscription:
         assert payment.amount == PLAN_MONTHLY_AMOUNT[Subscription.Plan.PRO]
 
     @pytest.mark.django_db
+    def test_rejects_starting_again_while_already_paying(self, user):
+        _paying(user, Subscription.Plan.BASIC)
+
+        with (
+            patch("apps.billing.services.subscription.issue_billing_key") as mock_issue,
+            patch("apps.billing.services.subscription.charge_billing_key") as mock_charge,
+        ):
+            with pytest.raises(SubscriptionError):
+                start_subscription(user, auth_key="auth-key", plan=Subscription.Plan.PRO)
+
+        mock_issue.assert_not_called()
+        mock_charge.assert_not_called()
+
+    @pytest.mark.django_db
     def test_rejects_free_as_a_target_plan(self, user):
         with pytest.raises(SubscriptionError):
             start_subscription(user, auth_key="auth-key", plan=Subscription.Plan.FREE)
@@ -107,20 +121,90 @@ class TestStartSubscription:
         assert payment.status == Payment.Status.FAILED
 
 
+def _paying(user, plan, *, days_left=15, pending_plan=""):
+    """결제 중인 유료 구독. 다음 결제일까지 days_left일 남았다."""
+    subscription = get_or_create_subscription(user)
+    subscription.plan = plan
+    subscription.status = Subscription.Status.ACTIVE
+    subscription.billing_key = "billing-key-123"
+    subscription.current_period_end = timezone.localdate() + timedelta(days=days_left)
+    subscription.pending_plan = pending_plan
+    subscription.save()
+    return subscription
+
+
 class TestChangePlan:
     @pytest.mark.django_db
-    def test_switches_between_paid_plans_without_a_new_charge(self, user):
-        subscription = get_or_create_subscription(user)
-        subscription.plan = Subscription.Plan.BASIC
-        subscription.status = Subscription.Status.ACTIVE
-        subscription.billing_key = "billing-key-123"
-        subscription.save()
+    def test_upgrade_charges_the_prorated_difference_right_away(self, user):
+        _paying(user, Subscription.Plan.BASIC, days_left=15)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.return_value = {"paymentKey": "payment-key-up"}
+            result = change_plan(user, plan=Subscription.Plan.PRO)
+
+        # (9,900 - 4,900) × 15/30
+        assert mock_charge.call_args.kwargs["amount"] == 2500
+        assert result.plan == Subscription.Plan.PRO
+        # 결제일은 그대로다. 다음 결제부터 프로 금액이 청구된다.
+        assert result.current_period_end == timezone.localdate() + timedelta(days=15)
+        payment = Payment.objects.get(subscription=result)
+        assert payment.status == Payment.Status.SUCCEEDED
+        assert payment.amount == 2500
+
+    @pytest.mark.django_db
+    def test_upgrade_difference_is_rounded_up_to_the_won(self, user):
+        _paying(user, Subscription.Plan.BASIC, days_left=7)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.return_value = {"paymentKey": "payment-key-up"}
+            change_plan(user, plan=Subscription.Plan.PRO)
+
+        # 5,000 × 7/30 = 1,166.67
+        assert mock_charge.call_args.kwargs["amount"] == 1167
+
+    @pytest.mark.django_db
+    def test_upgrade_on_the_billing_date_is_not_charged_twice(self, user):
+        # 결제일 당일이면 남은 기간이 없다. 그날 갱신 결제가 프로 금액으로 청구된다.
+        _paying(user, Subscription.Plan.BASIC, days_left=0)
 
         with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
             result = change_plan(user, plan=Subscription.Plan.PRO)
 
         mock_charge.assert_not_called()
         assert result.plan == Subscription.Plan.PRO
+
+    @pytest.mark.django_db
+    def test_failed_upgrade_charge_keeps_the_current_plan(self, user):
+        _paying(user, Subscription.Plan.BASIC)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.side_effect = TossAPIError("카드사에서 결제를 거절했습니다.")
+            with pytest.raises(SubscriptionError):
+                change_plan(user, plan=Subscription.Plan.PRO)
+
+        subscription = get_or_create_subscription(user)
+        assert subscription.plan == Subscription.Plan.BASIC
+        assert Payment.objects.get(subscription=subscription).status == Payment.Status.FAILED
+
+    @pytest.mark.django_db
+    def test_downgrade_waits_for_the_next_billing_date(self, user):
+        _paying(user, Subscription.Plan.PRO)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            result = change_plan(user, plan=Subscription.Plan.BASIC)
+
+        mock_charge.assert_not_called()
+        assert result.plan == Subscription.Plan.PRO
+        assert result.pending_plan == Subscription.Plan.BASIC
+
+    @pytest.mark.django_db
+    def test_choosing_the_current_plan_cancels_a_scheduled_downgrade(self, user):
+        _paying(user, Subscription.Plan.PRO, pending_plan=Subscription.Plan.BASIC)
+
+        result = change_plan(user, plan=Subscription.Plan.PRO)
+
+        assert result.plan == Subscription.Plan.PRO
+        assert result.pending_plan == ""
 
     @pytest.mark.django_db
     def test_rejects_changing_to_free(self, user):
@@ -167,6 +251,14 @@ class TestCancelSubscription:
         assert result.plan == Subscription.Plan.PRO
 
     @pytest.mark.django_db
+    def test_cancel_drops_a_scheduled_downgrade(self, user):
+        _paying(user, Subscription.Plan.PRO, pending_plan=Subscription.Plan.BASIC)
+
+        result = cancel_subscription(user)
+
+        assert result.pending_plan == ""
+
+    @pytest.mark.django_db
     def test_rejects_canceling_a_free_subscription(self, user):
         get_or_create_subscription(user)
 
@@ -211,6 +303,51 @@ class TestRenewDueSubscriptions:
 
         payment = Payment.objects.get(subscription=subscription)
         assert payment.amount == PLAN_MONTHLY_AMOUNT[Subscription.Plan.BASIC]
+
+    @pytest.mark.django_db
+    def test_applies_a_scheduled_downgrade_and_charges_its_price(self, user):
+        _paying(user, Subscription.Plan.PRO, days_left=0, pending_plan=Subscription.Plan.BASIC)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.return_value = {"paymentKey": "payment-key-4"}
+            renew_due_subscriptions()
+
+        assert (
+            mock_charge.call_args.kwargs["amount"] == PLAN_MONTHLY_AMOUNT[Subscription.Plan.BASIC]
+        )
+        subscription = get_or_create_subscription(user)
+        assert subscription.plan == Subscription.Plan.BASIC
+        assert subscription.pending_plan == ""
+
+    @pytest.mark.django_db
+    def test_switching_plans_around_renewal_does_not_avoid_the_pro_price(self, user):
+        # 예전엔 베이직을 결제하고 바로 프로로 올렸다가 갱신 전에 내리면 베이직 값으로 프로를
+        # 계속 쓸 수 있었다.
+        _paying(user, Subscription.Plan.BASIC, days_left=30)
+
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.return_value = {"paymentKey": "payment-key-up"}
+            change_plan(user, plan=Subscription.Plan.PRO)
+            change_plan(user, plan=Subscription.Plan.BASIC)
+
+        # 올릴 때 남은 30일치 차액을 다 냈다(베이직 4,900원 + 5,000원 = 프로 한 달 값).
+        assert Payment.objects.get(status=Payment.Status.SUCCEEDED).amount == 5000
+        # 내리기는 예약만 돼서 이미 값을 낸 이번 주기는 프로로 남는다.
+        subscription = get_or_create_subscription(user)
+        assert subscription.plan == Subscription.Plan.PRO
+        assert subscription.pending_plan == Subscription.Plan.BASIC
+
+        subscription.current_period_end = timezone.localdate()
+        subscription.save(update_fields=["current_period_end"])
+        with patch("apps.billing.services.subscription.charge_billing_key") as mock_charge:
+            mock_charge.return_value = {"paymentKey": "payment-key-renew"}
+            renew_due_subscriptions()
+
+        # 갱신 때부터 베이직 값을 내고 베이직을 쓴다.
+        assert (
+            mock_charge.call_args.kwargs["amount"] == PLAN_MONTHLY_AMOUNT[Subscription.Plan.BASIC]
+        )
+        assert get_or_create_subscription(user).plan == Subscription.Plan.BASIC
 
     @pytest.mark.django_db
     def test_downgrades_to_free_when_renewal_charge_fails(self, user):

@@ -12,6 +12,7 @@ from apps.billing.services.subscription import (
     refund_payment,
     renew_due_subscriptions,
     start_subscription,
+    upgrade_charge_amount,
 )
 from apps.billing.services.toss import TossAPIError
 
@@ -30,4 +31,5 @@ __all__ = [
     "refund_payment",
     "renew_due_subscriptions",
     "start_subscription",
+    "upgrade_charge_amount",
 ]
