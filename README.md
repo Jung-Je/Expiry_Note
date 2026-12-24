@@ -15,7 +15,7 @@
 **백엔드**
 
 ![Python 3.12](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Django 5.1](https://img.shields.io/badge/Django_5.1-092E20?style=for-the-badge&logo=django&logoColor=white)
+![Django 5.2](https://img.shields.io/badge/Django_5.2-092E20?style=for-the-badge&logo=django&logoColor=white)
 ![DRF](https://img.shields.io/badge/DRF-A30000?style=for-the-badge&logo=django&logoColor=white)
 ![SimpleJWT](https://img.shields.io/badge/SimpleJWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![APScheduler](https://img.shields.io/badge/APScheduler-4B5563?style=for-the-badge)
