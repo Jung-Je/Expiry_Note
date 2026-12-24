@@ -170,6 +170,12 @@ REST_FRAMEWORK = {
 }
 
 
+# Django admin(/admin/) 로그인은 DRF를 거치지 않아 따로 막는다(apps/core/views/admin_login.py).
+# IP별, 계정별로 이 창 안에서 이만큼 실패하면 창이 끝날 때까지 로그인을 받지 않는다.
+ADMIN_LOGIN_FAILURE_LIMIT = env.int("ADMIN_LOGIN_FAILURE_LIMIT", default=5)
+ADMIN_LOGIN_FAILURE_WINDOW_SECONDS = env.int("ADMIN_LOGIN_FAILURE_WINDOW_SECONDS", default=15 * 60)
+
+
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=14),
