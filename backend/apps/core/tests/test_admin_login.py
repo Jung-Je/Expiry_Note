@@ -77,11 +77,13 @@ class TestAdminLoginFailureLimit:
         assert _login(staff.email, PASSWORD, ip="192.0.2.50").status_code == 429
 
     def test_unblocks_after_the_window(self, staff):
-        with patch("apps.core.views.admin_login.time.time", return_value=1_000_000):
+        with patch("apps.core.services.login_failures.time.time", return_value=1_000_000):
             for _ in range(3):
                 _login(staff.email, "wrong-password")
         # 창(15분)이 지난 뒤.
-        with patch("apps.core.views.admin_login.time.time", return_value=1_000_000 + 15 * 60 + 1):
+        with patch(
+            "apps.core.services.login_failures.time.time", return_value=1_000_000 + 15 * 60 + 1
+        ):
             assert _login(staff.email, PASSWORD).status_code == 302
 
     def test_successful_login_resets_the_account_count(self, staff):

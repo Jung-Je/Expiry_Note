@@ -38,6 +38,7 @@
 - **인증 메일 재발송**(2026-12): 가입 때 한 번만 보내서, 메일을 못 받거나 링크가 만료되면 회원이 할 수 있는 게 없었습니다. 설정의 프로필에서 다시 받을 수 있고(시간당 5번), 카카오에서 이메일을 받지 못해 가짜 주소(`@users.noreply.expirynote`)로 가입한 계정은 회원도 관리자도 인증 메일·인증 처리를 할 수 없게 막았습니다. `is_email_verified`는 아직 어떤 기능도 막지 않습니다. 이 가짜 주소는 회원 프로필에 보여 주지 않고 토스 결제창에도 넘기지 않습니다.
 - **요청 제한(429) 문구**: DRF 기본 문구가 "3599 초 후에 사용 가능합니다"처럼 초 단위라 `apps/core/exceptions.py`에서 "약 1시간 뒤"처럼 바꿉니다. 나머지 오류 응답은 DRF 기본 그대로입니다.
 - **Django admin 로그인 실패 제한**: `/admin/` 로그인은 DRF를 거치지 않아 비밀번호를 무제한 대입할 수 있었습니다. `apps/core/views/admin_login.py`가 IP별·계정별로 실패를 세서 15분 안에 5번 틀리면 그 창이 끝날 때까지 429로 막습니다(`ADMIN_LOGIN_FAILURE_LIMIT`, `ADMIN_LOGIN_FAILURE_WINDOW_SECONDS`). 계정 기준도 세서 IP를 바꿔 가며 한 계정을 노려도 막히지만, 그 대신 누군가 일부러 틀리면 그 관리자도 15분 동안 admin에 못 들어옵니다(API 로그인은 영향 없음).
+- **API 로그인 계정별 실패 제한**: `auth-login` throttle은 IP별로만 세서 IP를 바꿔 가며 한 계정을 노릴 수 있었습니다. 이메일별로 실패를 세서 15분 안에 10번 틀리면 그 창이 끝날 때까지 429로 막습니다(`LOGIN_ACCOUNT_FAILURE_LIMIT`, `LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS`, 계산은 `apps/core/services/login_failures.py`). 남이 일부러 틀려서 주인을 막을 수 있어 admin(5번)보다 넉넉히 두었고, 비밀번호를 재설정하면 바로 풀립니다. 카카오 로그인은 영향이 없습니다. admin과 API는 따로 셉니다.
 
 ### 결제/구독 (토스페이먼츠)
 

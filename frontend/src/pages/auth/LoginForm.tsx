@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import axios from 'axios'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { startKakaoLogin } from '../../features/auth/kakao'
 import { useAuth } from '../../features/auth/useAuth'
+import { extractErrorMessage } from '../../lib/api'
 
 const schema = z.object({
   email: z.string().email('올바른 이메일을 입력하세요.'),
@@ -32,8 +34,14 @@ export function LoginForm() {
     try {
       await login(values.email, values.password)
       navigate('/', { replace: true })
-    } catch {
-      setServerError('이메일 또는 비밀번호가 올바르지 않습니다.')
+    } catch (error) {
+      // 너무 많이 틀리면(429) 서버가 "약 N분 뒤에 다시 시도해주세요"를 준다.
+      const isThrottled = axios.isAxiosError(error) && error.response?.status === 429
+      setServerError(
+        isThrottled
+          ? extractErrorMessage(error, '로그인 시도가 너무 많아요. 잠시 후 다시 시도해주세요.')
+          : '이메일 또는 비밀번호가 올바르지 않습니다.',
+      )
     }
   }
 

@@ -3,6 +3,7 @@ from smtplib import SMTPException
 
 from django.conf import settings
 from rest_framework import status
+from rest_framework.exceptions import AuthenticationFailed, Throttled
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -44,6 +45,13 @@ from apps.accounts.services import (
     verify_email,
     withdraw,
 )
+from apps.core.services.login_failures import (
+    API_LOGIN_SCOPE,
+    account_key,
+    clear_failures,
+    record_failure,
+    seconds_blocked,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,12 +72,35 @@ class SignupView(APIView):
 
 
 class LoginView(TokenObtainPairView):
+    """이메일 로그인.
+
+    throttle_scope는 시도를 IP별로만 센다. IP를 바꿔 가며 한 계정을 노리는 대입을 막으려고
+    계정별 실패도 세서, 너무 많이 틀리면 비밀번호를 확인하지 않고 429를 준다.
+    """
+
     permission_classes = [AllowAny]
     serializer_class = EmailTokenObtainPairSerializer
     throttle_scope = "auth-login"
 
     def post(self, request, *args, **kwargs):
-        response = super().post(request, *args, **kwargs)
+        data = request.data if hasattr(request.data, "get") else {}
+        failure_key = account_key(API_LOGIN_SCOPE, data.get("email"))
+        if failure_key:
+            wait = seconds_blocked([failure_key], limit=settings.LOGIN_ACCOUNT_FAILURE_LIMIT)
+            if wait is not None:
+                raise Throttled(wait=wait)
+
+        try:
+            response = super().post(request, *args, **kwargs)
+        except AuthenticationFailed:
+            if failure_key:
+                record_failure(
+                    [failure_key], window_seconds=settings.LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS
+                )
+            raise
+        if failure_key:
+            clear_failures([failure_key])
+
         refresh = response.data.pop("refresh", None)
         if refresh:
             set_refresh_cookie(response, refresh)

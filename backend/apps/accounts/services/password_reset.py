@@ -5,6 +5,7 @@ from django.utils.http import urlsafe_base64_decode
 from apps.accounts.models import User
 from apps.accounts.services.email import send_password_reset_email
 from apps.accounts.services.token_revocation import revoke_all_tokens
+from apps.core.services.login_failures import API_LOGIN_SCOPE, account_key, clear_failures
 
 
 class InvalidResetToken(Exception):
@@ -39,4 +40,6 @@ def confirm_password_reset(*, uid: str, token: str, new_password: str) -> User:
     user.set_password(new_password)
     user.save(update_fields=["password"])
     revoke_all_tokens(user)
+    # 남이 일부러 틀려서 막아 둔 계정이라도 메일을 확인한 주인은 바로 로그인할 수 있게 한다.
+    clear_failures([account_key(API_LOGIN_SCOPE, user.email)])
     return user

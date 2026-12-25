@@ -175,6 +175,13 @@ REST_FRAMEWORK = {
 ADMIN_LOGIN_FAILURE_LIMIT = env.int("ADMIN_LOGIN_FAILURE_LIMIT", default=5)
 ADMIN_LOGIN_FAILURE_WINDOW_SECONDS = env.int("ADMIN_LOGIN_FAILURE_WINDOW_SECONDS", default=15 * 60)
 
+# API 로그인의 계정별 실패 제한(IP별 시도 제한은 위의 "auth-login" throttle). 남이 일부러 틀려서
+# 주인을 막을 수 있어 admin보다 넉넉히 둔다. 비밀번호를 재설정하면 바로 풀린다.
+LOGIN_ACCOUNT_FAILURE_LIMIT = env.int("LOGIN_ACCOUNT_FAILURE_LIMIT", default=10)
+LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS = env.int(
+    "LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS", default=15 * 60
+)
+
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
