@@ -1,8 +1,10 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { getKakaoRedirectUri } from '../../features/auth/kakao'
+import { consumeKakaoState, getKakaoRedirectUri } from '../../features/auth/kakao'
 import { useAuth } from '../../features/auth/useAuth'
+
+const STATE_MISMATCH_MESSAGE = '로그인 요청을 확인하지 못했습니다. 로그인 화면에서 다시 시도해주세요.'
 
 export function KakaoCallbackPage() {
   const [searchParams] = useSearchParams()
@@ -21,9 +23,17 @@ export function KakaoCallbackPage() {
       return
     }
     hasStarted.current = true
-    loginWithKakao(code, getKakaoRedirectUri())
+    // 이 탭에서 시작한 로그인이 아니면 코드를 쓰지 않는다(kakao.ts의 state 설명 참고).
+    const stateMatches = consumeKakaoState(searchParams.get('state'))
+    const login = stateMatches
+      ? loginWithKakao(code, getKakaoRedirectUri())
+      : Promise.reject(new Error(STATE_MISMATCH_MESSAGE))
+    login
       .then(() => navigate('/', { replace: true }))
       .catch((error: unknown) => {
+        if (!stateMatches) {
+          setErrorMessage(STATE_MISMATCH_MESSAGE)
+        }
         // 비활성화된 계정(403)과 인증 안 된 같은 이메일 계정(409)은 안내 문구로 온다.
         // 일반 실패와 구분되도록 서버 문구를 그대로 보여준다.
         const httpStatus = axios.isAxiosError(error) ? error.response?.status : undefined
@@ -35,7 +45,7 @@ export function KakaoCallbackPage() {
         }
         setStatus('error')
       })
-  }, [code, kakaoError, loginWithKakao, navigate])
+  }, [code, kakaoError, loginWithKakao, navigate, searchParams])
 
   if (status === 'error') {
     return (

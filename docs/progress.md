@@ -39,6 +39,7 @@
 - **요청 제한(429) 문구**: DRF 기본 문구가 "3599 초 후에 사용 가능합니다"처럼 초 단위라 `apps/core/exceptions.py`에서 "약 1시간 뒤"처럼 바꿉니다. 나머지 오류 응답은 DRF 기본 그대로입니다.
 - **Django admin 로그인 실패 제한**: `/admin/` 로그인은 DRF를 거치지 않아 비밀번호를 무제한 대입할 수 있었습니다. `apps/core/views/admin_login.py`가 IP별·계정별로 실패를 세서 15분 안에 5번 틀리면 그 창이 끝날 때까지 429로 막습니다(`ADMIN_LOGIN_FAILURE_LIMIT`, `ADMIN_LOGIN_FAILURE_WINDOW_SECONDS`). 계정 기준도 세서 IP를 바꿔 가며 한 계정을 노려도 막히지만, 그 대신 누군가 일부러 틀리면 그 관리자도 15분 동안 admin에 못 들어옵니다(API 로그인은 영향 없음).
 - **API 로그인 계정별 실패 제한**: `auth-login` throttle은 IP별로만 세서 IP를 바꿔 가며 한 계정을 노릴 수 있었습니다. 이메일별로 실패를 세서 15분 안에 10번 틀리면 그 창이 끝날 때까지 429로 막습니다(`LOGIN_ACCOUNT_FAILURE_LIMIT`, `LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS`, 계산은 `apps/core/services/login_failures.py`). 남이 일부러 틀려서 주인을 막을 수 있어 admin(5번)보다 넉넉히 두었고, 비밀번호를 재설정하면 바로 풀립니다. 카카오 로그인은 영향이 없습니다. admin과 API는 따로 셉니다.
+- **카카오 로그인 state**: 콜백이 `state` 없이 인가 코드만 받아서, 남이 자기 카카오 계정으로 받은 코드를 담은 링크를 열면 그 사람 계정으로 로그인됐습니다(로그인 CSRF). 이제 시작할 때 만든 무작위 `state`를 탭의 `sessionStorage`에 두고, 콜백에 같은 값이 돌아올 때만 코드를 백엔드로 보냅니다(`frontend/src/features/auth/kakao.ts`). 백엔드는 바뀌지 않았습니다.
 
 ### 결제/구독 (토스페이먼츠)
 
