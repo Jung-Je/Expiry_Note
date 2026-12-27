@@ -285,6 +285,27 @@ def test_exchange_kakao_code_rejects_invalid_code():
             exchange_kakao_code(code="bad-code", redirect_uri="http://localhost:5173/x")
 
 
+@pytest.mark.django_db
+def test_exchange_kakao_code_rejects_a_200_without_access_token():
+    with patch("apps.accounts.services.kakao.requests.post") as mock_post:
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = {"error": "something"}
+
+        with pytest.raises(InvalidKakaoCode):
+            exchange_kakao_code(code="code", redirect_uri="http://localhost:5173/x")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("body", [{}, {"id": None}, ["not", "a", "dict"]])
+def test_kakao_login_rejects_a_profile_without_id(body):
+    with patch("apps.accounts.services.kakao.requests.get") as mock_get:
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = body
+
+        with pytest.raises(InvalidKakaoToken):
+            get_or_create_kakao_user("token")
+
+
 def _kakao_user_from(profile: dict) -> User:
     with patch("apps.accounts.services.kakao.requests.get") as mock_get:
         mock_get.return_value.status_code = 200

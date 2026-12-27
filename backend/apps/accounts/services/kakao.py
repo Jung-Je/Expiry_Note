@@ -60,7 +60,11 @@ def exchange_kakao_code(*, code: str, redirect_uri: str) -> str:
     response = requests.post(KAKAO_TOKEN_URL, data=payload, timeout=5)
     if response.status_code != 200:
         raise InvalidKakaoCode(response.text)
-    return response.json()["access_token"]
+    # 200인데 JSON이 아니거나 토큰이 없으면 KeyError로 500이 나지 않게 같은 실패로 본다.
+    try:
+        return response.json()["access_token"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise InvalidKakaoCode(response.text) from exc
 
 
 def fetch_kakao_profile(access_token: str) -> dict:
@@ -71,7 +75,13 @@ def fetch_kakao_profile(access_token: str) -> dict:
     )
     if response.status_code != 200:
         raise InvalidKakaoToken(response.text)
-    return response.json()
+    try:
+        profile = response.json()
+    except ValueError as exc:
+        raise InvalidKakaoToken(response.text) from exc
+    if not isinstance(profile, dict) or not profile.get("id"):
+        raise InvalidKakaoToken(response.text)
+    return profile
 
 
 def _trusted_email(kakao_account: dict) -> str | None:
