@@ -8,6 +8,8 @@ from apps.accounts.models.user import PLACEHOLDER_EMAIL_DOMAIN
 class UserSerializer(serializers.ModelSerializer):
     # 카카오 가짜 주소면 false. 인증 메일 재발송 버튼을 숨기는 데 쓴다.
     can_receive_email = serializers.BooleanField(source="has_real_email", read_only=True)
+    # 카카오로만 가입해 비밀번호가 없으면 false. 탈퇴 때 비밀번호를 물을지 정한다.
+    has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -20,8 +22,12 @@ class UserSerializer(serializers.ModelSerializer):
             "signup_source",
             "date_joined",
             "can_receive_email",
+            "has_password",
         ]
         read_only_fields = fields
+
+    def get_has_password(self, obj: User) -> bool:
+        return obj.has_usable_password()
 
 
 class SignupSerializer(serializers.Serializer):

@@ -7,10 +7,13 @@ from apps.accounts.services import InvalidCurrentPassword, change_password, with
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        email="owner@example.com", password="old-strong-pass-1", name="원래이름"
-    )
+def password():
+    return "old-strong-pass-1"
+
+
+@pytest.fixture
+def user(db, password):
+    return User.objects.create_user(email="owner@example.com", password=password, name="원래이름")
 
 
 @pytest.fixture
@@ -70,7 +73,25 @@ class TestMeAPI:
         assert user.email == "owner@example.com"
 
     @pytest.mark.django_db
-    def test_delete_withdraws_account(self, client, user):
+    def test_delete_withdraws_account_with_the_current_password(self, client, user, password):
+        response = client.delete("/api/v1/auth/me/", {"password": password}, format="json")
+
+        assert response.status_code == 204
+        assert not User.objects.filter(id=user.id).exists()
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("body", [{}, {"password": "wrong-pass-1"}])
+    def test_delete_keeps_the_account_without_the_right_password(self, client, user, body):
+        response = client.delete("/api/v1/auth/me/", body, format="json")
+
+        assert response.status_code == 400
+        assert User.objects.filter(id=user.id).exists()
+
+    @pytest.mark.django_db
+    def test_delete_needs_no_password_for_a_kakao_only_account(self, client, user):
+        user.set_unusable_password()
+        user.save()
+
         response = client.delete("/api/v1/auth/me/")
 
         assert response.status_code == 204

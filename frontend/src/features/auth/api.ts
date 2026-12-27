@@ -12,6 +12,8 @@ export interface User {
   date_joined: string
   // 카카오에서 이메일을 받지 못해 가짜 주소로 가입했으면 false. 인증 메일을 받을 수 없다.
   can_receive_email: boolean
+  // 카카오로만 가입해 비밀번호가 없으면 false. 탈퇴 때 비밀번호를 묻지 않는다.
+  has_password: boolean
 }
 
 export interface AuthResponse {
@@ -67,8 +69,9 @@ export async function changePassword(payload: {
   await api.post('/auth/password/change/', payload)
 }
 
-export async function withdraw(): Promise<void> {
-  await api.delete('/auth/me/')
+export async function withdraw(password?: string): Promise<void> {
+  // 비밀번호가 있는 계정은 서버가 다시 확인한다.
+  await api.delete('/auth/me/', { data: password === undefined ? undefined : { password } })
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {

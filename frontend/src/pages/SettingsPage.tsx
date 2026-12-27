@@ -165,12 +165,15 @@ function EmailVerificationNotice() {
 }
 
 function SecurityTab() {
-  const { clearSession } = useAuth()
+  const { user, clearSession } = useAuth()
   const navigate = useNavigate()
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [isWithdrawing, setIsWithdrawing] = useState(false)
   const [isConfirming, setIsConfirming] = useState(false)
+  const [withdrawPassword, setWithdrawPassword] = useState('')
+  const [withdrawError, setWithdrawError] = useState<string | null>(null)
+  const needsPassword = user?.has_password ?? true
   const {
     register,
     handleSubmit,
@@ -193,14 +196,26 @@ function SecurityTab() {
     }
   }
 
-  async function handleWithdraw() {
+  function closeWithdrawDialog() {
     setIsConfirming(false)
+    setWithdrawPassword('')
+    setWithdrawError(null)
+  }
+
+  async function handleWithdraw() {
+    if (needsPassword && !withdrawPassword) {
+      setWithdrawError('비밀번호를 입력하세요.')
+      return
+    }
+    setWithdrawError(null)
     setIsWithdrawing(true)
     try {
-      await authApi.withdraw()
+      await authApi.withdraw(needsPassword ? withdrawPassword : undefined)
       clearSession()
       navigate('/login', { replace: true })
-    } catch {
+    } catch (error) {
+      // 비밀번호가 틀리면 창을 닫지 않고 다시 입력받는다.
+      setWithdrawError(extractErrorMessage(error, '탈퇴에 실패했습니다. 잠시 후 다시 시도해주세요.'))
       setIsWithdrawing(false)
     }
   }
@@ -295,9 +310,27 @@ function SecurityTab() {
           title="정말 탈퇴하시겠어요?"
           description="등록된 모든 항목과 알림이 함께 삭제되며 되돌릴 수 없습니다."
           confirmLabel="탈퇴"
-          onCancel={() => setIsConfirming(false)}
+          onCancel={closeWithdrawDialog}
           onConfirm={handleWithdraw}
-        />
+          isConfirming={isWithdrawing}
+        >
+          {needsPassword && (
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-slate-700" htmlFor="withdraw_password">
+                현재 비밀번호
+              </label>
+              <input
+                id="withdraw_password"
+                type="password"
+                autoComplete="current-password"
+                className={inputStyle}
+                value={withdrawPassword}
+                onChange={(e) => setWithdrawPassword(e.target.value)}
+              />
+            </div>
+          )}
+          {withdrawError && <p className="mt-2 text-sm text-red-600">{withdrawError}</p>}
+        </ConfirmDialog>
       )}
     </div>
   )

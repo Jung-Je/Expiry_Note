@@ -133,7 +133,22 @@ class MeView(APIView):
         serializer.save()
         return Response(UserSerializer(request.user).data)
 
+    def get_throttles(self):
+        # 탈퇴는 비밀번호를 확인하므로 비밀번호 변경과 같은 한도로 대입 시도를 막는다.
+        if self.request.method == "DELETE":
+            self.throttle_scope = "auth-password-change"
+        return super().get_throttles()
+
     def delete(self, request):
+        # 로그인된 탭이나 새어 나간 access token만으로 계정을 지우지 못하게 비밀번호를 다시
+        # 확인한다. 카카오로만 가입해 비밀번호가 없는 계정은 확인할 값이 없어 그대로 둔다.
+        if request.user.has_usable_password():
+            password = request.data.get("password")
+            if not isinstance(password, str) or not request.user.check_password(password):
+                return Response(
+                    {"detail": "비밀번호가 올바르지 않습니다."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         withdraw(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AlertIcon } from '../icons'
 import { Modal } from './Modal'
 
@@ -9,6 +10,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void
   onCancel: () => void
   isConfirming?: boolean
+  // 설명 아래에 넣을 입력란 등(예: 탈퇴 전 비밀번호 확인).
+  children?: ReactNode
 }
 
 /** 파괴적/되돌리기 어려운 동작(로그아웃, 탈퇴 등) 전에 확인받는 모달. */
@@ -20,6 +23,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   isConfirming = false,
+  children,
 }: ConfirmDialogProps) {
   return (
     <Modal onClose={onCancel}>
@@ -29,6 +33,7 @@ export function ConfirmDialog({
         </div>
         <h2 className="mt-4 text-lg font-semibold text-slate-900">{title}</h2>
         <p className="mt-2 text-sm text-slate-500">{description}</p>
+        {children && <div className="mt-4 w-full text-left">{children}</div>}
 
         <div className="mt-6 flex w-full gap-3">
           <button
