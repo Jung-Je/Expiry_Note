@@ -7,6 +7,7 @@
 import uuid
 from datetime import date, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -56,6 +57,16 @@ class SubscriptionError(Exception):
 def get_or_create_subscription(user: User) -> Subscription:
     subscription, _ = Subscription.objects.get_or_create(user=user)
     return subscription
+
+
+def _lock_subscription(user: User) -> Subscription:
+    """구독 행을 잠가서 가져온다. transaction.atomic() 안에서 불러야 한다.
+
+    같은 사용자의 결제 요청이 동시에 오면(더블 클릭, 탭 두 개) 둘 다 바꾸기 전 상태를 보고
+    둘 다 청구할 수 있다. 잠그면 뒤 요청은 앞 요청이 끝날 때까지 기다렸다가 바뀐 상태를 본다.
+    """
+    get_or_create_subscription(user)
+    return Subscription.objects.select_for_update().get(user=user)
 
 
 def get_item_limit(user: User) -> int | None:
@@ -140,7 +151,21 @@ def start_subscription(user: User, *, auth_key: str, plan: str) -> Subscription:
     if plan not in PAID_PLANS:
         raise SubscriptionError("올바르지 않은 요금제입니다.")
 
-    subscription = get_or_create_subscription(user)
+    # 청구가 실패해도 실패 기록은 남아야 해서 예외는 트랜잭션이 끝난 뒤에 던진다.
+    with transaction.atomic():
+        subscription = _lock_subscription(user)
+        try:
+            _start_locked_subscription(subscription, user, auth_key=auth_key, plan=plan)
+        except SubscriptionError as exc:
+            error = exc
+        else:
+            return subscription
+    raise error
+
+
+def _start_locked_subscription(
+    subscription: Subscription, user: User, *, auth_key: str, plan: str
+) -> None:
     # 결제 중에 다시 가입하면 이번 주기 요금이 또 청구된다. 플랜은 change_plan으로 바꾼다.
     if (
         subscription.plan in PAID_PLANS
@@ -178,7 +203,6 @@ def start_subscription(user: User, *, auth_key: str, plan: str) -> Subscription:
             "pending_plan",
         ]
     )
-    return subscription
 
 
 def grant_plan(user: User, *, plan: str, period_end: date | None = None) -> Subscription:
@@ -331,7 +355,19 @@ def change_plan(user: User, *, plan: str) -> Subscription:
     if plan not in PAID_PLANS:
         raise SubscriptionError("올바르지 않은 요금제입니다.")
 
-    subscription = get_or_create_subscription(user)
+    # start_subscription과 같은 이유로 잠그고, 예외는 트랜잭션 밖에서 던진다.
+    with transaction.atomic():
+        subscription = _lock_subscription(user)
+        try:
+            _change_locked_plan(subscription, user, plan=plan)
+        except SubscriptionError as exc:
+            error = exc
+        else:
+            return subscription
+    raise error
+
+
+def _change_locked_plan(subscription: Subscription, user: User, *, plan: str) -> None:
     _reject_if_admin_granted(subscription)
     if subscription.plan not in PAID_PLANS or subscription.status != Subscription.Status.ACTIVE:
         raise SubscriptionError("구독 중인 상태가 아닙니다.")
@@ -341,12 +377,12 @@ def change_plan(user: User, *, plan: str) -> Subscription:
             raise SubscriptionError("이미 이용 중인 요금제입니다.")
         subscription.pending_plan = ""
         subscription.save(update_fields=["pending_plan"])
-        return subscription
+        return
 
     if PLAN_MONTHLY_AMOUNT[plan] < PLAN_MONTHLY_AMOUNT[subscription.plan]:
         subscription.pending_plan = plan
         subscription.save(update_fields=["pending_plan"])
-        return subscription
+        return
 
     amount = upgrade_charge_amount(subscription, plan)
     if amount > 0:
@@ -356,12 +392,12 @@ def change_plan(user: User, *, plan: str) -> Subscription:
     subscription.plan = plan
     subscription.pending_plan = ""
     subscription.save(update_fields=["plan", "pending_plan"])
-    return subscription
 
 
+@transaction.atomic
 def cancel_subscription(user: User) -> Subscription:
     """다음 결제부터 청구를 멈춘다. 이미 낸 이번 주기 끝까지는 지금 플랜이 유지된다."""
-    subscription = get_or_create_subscription(user)
+    subscription = _lock_subscription(user)
     _reject_if_admin_granted(subscription)
     if subscription.plan not in PAID_PLANS or subscription.status != Subscription.Status.ACTIVE:
         raise SubscriptionError("구독 중인 상태가 아닙니다.")
@@ -374,6 +410,48 @@ def cancel_subscription(user: User) -> Subscription:
     return subscription
 
 
+@transaction.atomic
+def _renew_one(subscription_id: int, today: date) -> Subscription | None:
+    """구독 하나를 잠그고 갱신한다. 갱신했으면 구독을, 실패했거나 그새 바뀌었으면 None."""
+    # 사용자가 그 사이 플랜을 바꾸거나 해지했을 수 있어 잠근 뒤 조건을 다시 본다.
+    subscription = (
+        Subscription.objects.select_for_update(of=("self",))
+        .select_related("user")
+        .filter(
+            pk=subscription_id,
+            plan__in=PAID_PLANS,
+            status=Subscription.Status.ACTIVE,
+            is_admin_granted=False,
+            current_period_end__lte=today,
+        )
+        .first()
+    )
+    if subscription is None:
+        return None
+    # 예약된 다운그레이드는 새 주기가 시작하는 이 결제부터 적용한다.
+    if subscription.pending_plan:
+        subscription.plan = subscription.pending_plan
+        subscription.pending_plan = ""
+        subscription.save(update_fields=["plan", "pending_plan"])
+    try:
+        _charge_and_record(
+            subscription,
+            subscription.user,
+            amount=PLAN_MONTHLY_AMOUNT[subscription.plan],
+            order_name=PLAN_ORDER_NAME[subscription.plan],
+        )
+    except SubscriptionError:
+        # 예외를 삼키므로 실패한 결제 기록은 트랜잭션과 함께 남는다.
+        failed_plan_label = subscription.get_plan_display()
+        subscription.plan = Subscription.Plan.FREE
+        subscription.save(update_fields=["plan"])
+        notify_renewal_failed(subscription, failed_plan_label=failed_plan_label)
+        return None
+    subscription.current_period_end = today + timedelta(days=BILLING_PERIOD_DAYS)
+    subscription.save(update_fields=["current_period_end"])
+    return subscription
+
+
 def renew_due_subscriptions() -> list[Subscription]:
     """오늘이 결제일인 활성 구독을 갱신 청구하고, 끝난 구독은 무료로 되돌린다.
 
@@ -382,34 +460,16 @@ def renew_due_subscriptions() -> list[Subscription]:
     today = timezone.localdate()
 
     renewed = []
-    due_active = Subscription.objects.filter(
+    due_ids = Subscription.objects.filter(
         plan__in=PAID_PLANS,
         status=Subscription.Status.ACTIVE,
         is_admin_granted=False,
         current_period_end__lte=today,
-    )
-    for subscription in due_active:
-        # 예약된 다운그레이드는 새 주기가 시작하는 이 결제부터 적용한다.
-        if subscription.pending_plan:
-            subscription.plan = subscription.pending_plan
-            subscription.pending_plan = ""
-            subscription.save(update_fields=["plan", "pending_plan"])
-        try:
-            _charge_and_record(
-                subscription,
-                subscription.user,
-                amount=PLAN_MONTHLY_AMOUNT[subscription.plan],
-                order_name=PLAN_ORDER_NAME[subscription.plan],
-            )
-        except SubscriptionError:
-            failed_plan_label = subscription.get_plan_display()
-            subscription.plan = Subscription.Plan.FREE
-            subscription.save(update_fields=["plan"])
-            notify_renewal_failed(subscription, failed_plan_label=failed_plan_label)
-            continue
-        subscription.current_period_end = today + timedelta(days=BILLING_PERIOD_DAYS)
-        subscription.save(update_fields=["current_period_end"])
-        renewed.append(subscription)
+    ).values_list("pk", flat=True)
+    for subscription_id in list(due_ids):
+        subscription = _renew_one(subscription_id, today)
+        if subscription is not None:
+            renewed.append(subscription)
 
     Subscription.objects.filter(
         status=Subscription.Status.CANCELED,

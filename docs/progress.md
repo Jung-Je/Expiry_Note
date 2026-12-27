@@ -41,6 +41,7 @@
 - **API 로그인 계정별 실패 제한**: `auth-login` throttle은 IP별로만 세서 IP를 바꿔 가며 한 계정을 노릴 수 있었습니다. 이메일별로 실패를 세서 15분 안에 10번 틀리면 그 창이 끝날 때까지 429로 막습니다(`LOGIN_ACCOUNT_FAILURE_LIMIT`, `LOGIN_ACCOUNT_FAILURE_WINDOW_SECONDS`, 계산은 `apps/core/services/login_failures.py`). 남이 일부러 틀려서 주인을 막을 수 있어 admin(5번)보다 넉넉히 두었고, 비밀번호를 재설정하면 바로 풀립니다. 카카오 로그인은 영향이 없습니다. admin과 API는 따로 셉니다.
 - **카카오 로그인 state**: 콜백이 `state` 없이 인가 코드만 받아서, 남이 자기 카카오 계정으로 받은 코드를 담은 링크를 열면 그 사람 계정으로 로그인됐습니다(로그인 CSRF). 이제 시작할 때 만든 무작위 `state`를 탭의 `sessionStorage`에 두고, 콜백에 같은 값이 돌아올 때만 코드를 백엔드로 보냅니다(`frontend/src/features/auth/kakao.ts`). 백엔드는 바뀌지 않았습니다.
 - **기본 SECRET_KEY로 배포 막기**: `.env.prod`에 `DJANGO_SECRET_KEY`를 빠뜨리면 저장소에 공개된 기본값으로 JWT와 재설정 링크를 서명하게 됐습니다. 이제 prod 설정은 키가 기본값(`django-insecure...`)이거나 50자보다 짧으면 `ImproperlyConfigured`로 뜨지 않습니다(`config/secret_guard.py`). `JWT_SIGNING_KEY`도 같이 봅니다. 이미지 빌드의 `collectstatic`은 그 단계에서만 쓰는 무작위 키를 받습니다.
+- **결제 요청 동시 실행**: 업그레이드 요청 두 개가 동시에 오면(더블 클릭, 탭 두 개) 둘 다 베이직 상태를 보고 차액을 두 번 청구했습니다. 이제 가입·플랜 변경·해지·갱신이 구독 행을 `select_for_update`로 잠그고, 뒤 요청은 바뀐 상태를 봅니다. 청구 실패 기록이 롤백되지 않도록 예외는 트랜잭션이 끝난 뒤 던집니다. 토스 청구를 기다리는 동안(타임아웃 최대 65초) 그 사용자의 구독 행만 잠기고 다른 사용자는 영향이 없습니다.
 
 ### 결제/구독 (토스페이먼츠)
 
