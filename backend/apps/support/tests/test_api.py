@@ -58,6 +58,15 @@ class TestInquiryCreateAPI:
         )
         assert response.status_code == 400
 
+    @pytest.mark.django_db
+    def test_rejects_content_over_5000_characters(self, client):
+        response = client.post(
+            "/api/v1/support/inquiries/",
+            {"category": "bug", "title": "제목", "content": "가" * 5001},
+        )
+        assert response.status_code == 400
+        assert "content" in response.data
+
 
 class TestInquiryListAPI:
     @pytest.mark.django_db

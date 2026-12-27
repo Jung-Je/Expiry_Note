@@ -305,6 +305,7 @@ export function ItemFormPage() {
             <textarea
               id="memo"
               rows={3}
+              maxLength={2000}
               placeholder="해지 링크나 반납 조건을 입력하세요"
               className={inputStyle}
               {...register('memo')}

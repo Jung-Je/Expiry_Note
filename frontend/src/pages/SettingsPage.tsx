@@ -48,7 +48,7 @@ const INQUIRY_CATEGORY_OPTIONS: { value: InquiryCategory; label: string }[] = [
 const inquirySchema = z.object({
   category: z.enum(['general', 'billing', 'bug', 'feature', 'other']),
   title: z.string().min(1, '제목을 입력하세요.').max(100),
-  content: z.string().min(1, '문의 내용을 입력하세요.'),
+  content: z.string().min(1, '문의 내용을 입력하세요.').max(5000, '문의 내용은 5000자까지 입력할 수 있습니다.'),
 })
 type InquiryFormValues = z.infer<typeof inquirySchema>
 
@@ -439,6 +439,7 @@ function InquiryTab() {
           <textarea
             id="inquiry_content"
             rows={4}
+            maxLength={5000}
             placeholder="문의 내용을 자세히 입력해 주세요."
             className={inputStyle}
             {...register('content')}

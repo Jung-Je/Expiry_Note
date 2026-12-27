@@ -24,8 +24,9 @@ class Inquiry(models.Model):
     )
     category = models.CharField(max_length=20, choices=Category.choices)
     title = models.CharField(max_length=100)
-    content = models.TextField()
-    reply = models.TextField(blank=True, default="")
+    # 길이 제한이 없으면 한 건에 수 MB를 넣어 DB와 관리자 알림 메일을 키울 수 있다.
+    content = models.TextField(max_length=5000)
+    reply = models.TextField(max_length=5000, blank=True, default="")
     is_answered = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 

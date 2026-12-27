@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.billing.models import Subscription
-from apps.billing.services import PLAN_ITEM_LIMIT
+from apps.billing.services import PLAN_ITEM_LIMIT, PRO_ITEM_HARD_LIMIT
 from apps.items.models import ExpiryItem
 from apps.items.services import filter_items
 
@@ -288,3 +288,29 @@ class TestFreePlanItemLimit:
         )
 
         assert response.status_code == 201
+
+    @pytest.mark.django_db
+    def test_pro_plan_stops_at_the_abuse_ceiling(self, client, user):
+        Subscription.objects.create(user=user, plan=Subscription.Plan.PRO)
+        ExpiryItem.objects.bulk_create(
+            ExpiryItem(user=user, title=f"item-{i}", expiry_date="2026-09-01")
+            for i in range(PRO_ITEM_HARD_LIMIT)
+        )
+
+        response = client.post(
+            "/api/v1/items/",
+            {"title": "one too many", "category": "subscription", "expiry_date": "2026-09-01"},
+        )
+
+        assert response.status_code == 400
+        assert ExpiryItem.objects.filter(user=user).count() == PRO_ITEM_HARD_LIMIT
+
+    @pytest.mark.django_db
+    def test_rejects_a_memo_over_2000_characters(self, client):
+        response = client.post(
+            "/api/v1/items/",
+            {"title": "넷플릭스", "expiry_date": "2026-09-01", "memo": "가" * 2001},
+        )
+
+        assert response.status_code == 400
+        assert "memo" in response.data

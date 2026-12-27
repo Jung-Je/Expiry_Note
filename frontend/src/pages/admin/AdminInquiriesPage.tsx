@@ -82,6 +82,7 @@ function InquiryRow({ inquiry }: { inquiry: AdminInquiry }) {
             <textarea
               id={`reply-${inquiry.id}`}
               rows={3}
+              maxLength={5000}
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder="유저가 설정 > 문의 화면에서 볼 답변을 입력하세요."

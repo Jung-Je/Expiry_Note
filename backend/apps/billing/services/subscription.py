@@ -43,6 +43,9 @@ PLAN_ITEM_LIMIT: dict[str, int | None] = {
     Subscription.Plan.BASIC: 15,
     Subscription.Plan.PRO: None,
 }
+# 프로는 "무제한"이지만, 한 계정이 항목을 끝없이 만들어 목록·달력 계산을 무겁게 하지 못하게 막는
+# 상한이다. 실제 사용으로는 닿지 않을 만큼 크게 둔다.
+PRO_ITEM_HARD_LIMIT = 1000
 PLAN_LABELS: dict[str, str] = {
     Subscription.Plan.FREE: "무료",
     Subscription.Plan.BASIC: "베이직",
@@ -91,12 +94,17 @@ def describe_item_limit(user: User) -> tuple[int | None, str]:
         user: 사용자.
 
     Returns:
-        (상한, 안내 문구). 프로면 (None, "").
+        (상한, 안내 문구). 프로는 화면에 무제한으로 보이지만 남용 방지 상한
+        (`PRO_ITEM_HARD_LIMIT`)을 돌려준다.
     """
     subscription = get_or_create_subscription(user)
     limit = PLAN_ITEM_LIMIT[subscription.plan]
     if limit is None:
-        return None, ""
+        return (
+            PRO_ITEM_HARD_LIMIT,
+            f"한 계정에 등록할 수 있는 항목은 최대 {PRO_ITEM_HARD_LIMIT}개입니다. "
+            "쓰지 않는 항목을 정리한 뒤 다시 시도해주세요.",
+        )
 
     upgrade = (
         "베이직(15개) 또는 프로(무제한)로 업그레이드하면 더 등록할 수 있어요."

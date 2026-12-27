@@ -8,10 +8,12 @@ from apps.accounts.models import User
 from apps.billing.models import Payment, Subscription
 from apps.billing.services import (
     PLAN_MONTHLY_AMOUNT,
+    PRO_ITEM_HARD_LIMIT,
     SubscriptionError,
     cancel_subscription,
     change_plan,
     describe_item_limit,
+    get_item_limit,
     get_or_create_subscription,
     grant_plan,
     refund_payment,
@@ -555,15 +557,17 @@ class TestDescribeItemLimit:
         assert "프로로 업그레이드" in message
 
     @pytest.mark.django_db
-    def test_pro_plan_has_no_limit_or_message(self, user):
+    def test_pro_plan_only_has_the_abuse_ceiling(self, user):
         subscription = get_or_create_subscription(user)
         subscription.plan = Subscription.Plan.PRO
         subscription.save()
 
         limit, message = describe_item_limit(user)
 
-        assert limit is None
-        assert message == ""
+        assert limit == PRO_ITEM_HARD_LIMIT
+        assert "업그레이드" not in message
+        # 화면에 보이는 상한은 그대로 무제한이다.
+        assert get_item_limit(user) is None
 
 
 def _paid_subscription(user, *, plan=Subscription.Plan.PRO):

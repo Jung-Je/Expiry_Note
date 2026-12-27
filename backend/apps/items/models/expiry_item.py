@@ -53,7 +53,7 @@ class ExpiryItem(models.Model):
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     expiry_date = models.DateField()
     amount = models.PositiveIntegerField(null=True, blank=True)
-    memo = models.TextField(blank=True)
+    memo = models.TextField(max_length=2000, blank=True)
     notify_days_before = models.PositiveSmallIntegerField(default=URGENT_WITHIN_DAYS)
     billing_cycle = models.CharField(
         max_length=20, choices=BillingCycle.choices, default=BillingCycle.ONE_TIME

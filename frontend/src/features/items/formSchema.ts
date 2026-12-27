@@ -30,7 +30,7 @@ export const itemFormSchema = z.object({
   cancel_url: z
     .string()
     .refine((value) => value === '' || /^https?:\/\//.test(value), '전체 URL(https://...)을 입력하세요.'),
-  memo: z.string(),
+  memo: z.string().max(2000, '메모는 2000자까지 입력할 수 있습니다.'),
   notify_days_before: z
     .string()
     .min(1, '숫자를 입력하세요.')
