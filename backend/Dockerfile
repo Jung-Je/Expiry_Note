@@ -21,11 +21,12 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-# collectstatic은 DB 연결이 필요 없다(SECRET_KEY 등은 base.py에 빌드용
-# 기본값이 있어 실제 운영 값 없이도 통과한다). 여기서 모은 정적 파일은
-# 컨테이너 안에 그대로 남고, WhiteNoise(config/settings/base.py)가
-# gunicorn 프로세스에서 직접 서빙한다.
-RUN python manage.py collectstatic --noinput
+# collectstatic은 DB 연결이 필요 없다. prod.py는 기본 SECRET_KEY로는 뜨지
+# 않으므로(config/secret_guard.py) 이 단계에서만 쓰고 버리는 무작위 키를 준다.
+# 이미지에는 남지 않는다. 여기서 모은 정적 파일은 컨테이너 안에 그대로 남고,
+# WhiteNoise(config/settings/base.py)가 gunicorn 프로세스에서 직접 서빙한다.
+RUN DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+    python manage.py collectstatic --noinput
 
 RUN chmod +x docker/entrypoint.sh
 

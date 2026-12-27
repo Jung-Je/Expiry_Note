@@ -1,5 +1,7 @@
 """배포(또는 배포에 준하는 로컬 테스트)용 설정. base.py + .envs/.env.prod."""
 
+from config.secret_guard import validate_secret_key
+
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
@@ -26,3 +28,7 @@ CACHES = {
         "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
     },
 }
+
+# 키를 빠뜨리고 배포하면 공개된 기본값으로 서명하게 되므로 아예 뜨지 않게 한다.
+validate_secret_key("DJANGO_SECRET_KEY", SECRET_KEY)
+validate_secret_key("JWT_SIGNING_KEY", SIMPLE_JWT["SIGNING_KEY"])
