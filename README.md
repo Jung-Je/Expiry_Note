@@ -128,7 +128,7 @@ flowchart LR
 - **외부 결제 API와 트랜잭션 분리**: 느린 토스 API 호출을 DB 트랜잭션 밖에 두고 단계마다 커밋합니다.
   → [`subscription.py`](backend/apps/billing/services/subscription.py)
 
-결정 이유와 시행착오는 [`docs/progress.md`](docs/progress.md)에 정리되어 있습니다.
+진행 상황과 남은 작업은 [`docs/progress.md`](docs/progress.md)에 있습니다.
 
 ## 시작하기
 
@@ -145,9 +145,12 @@ flowchart LR
 git clone https://github.com/Jung-Je/Expiry_Note.git
 cd Expiry_Note
 
-# 1. 환경 변수 파일 만들기 (git에 없음, 각 README의 예시를 복사)
-#    backend/.envs/.env.dev   → backend/README.md "로컬 개발 환경 설정"
-#    frontend/.envs/.env.dev  → frontend/README.md "로컬 개발 환경 설정"
+# 1. 환경 변수 파일 만들기 (git에 없음)
+#    backend/.envs/.env.dev:  DJANGO_SECRET_KEY, DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT,
+#                             CORS_ALLOWED_ORIGINS, FRONTEND_URL, (선택) KAKAO_*, TOSS_*, EMAIL_*
+#                             — 읽는 키 전체는 backend/config/settings/base.py
+#    frontend/.envs/.env.dev: VITE_API_BASE_URL=http://localhost:8001/api/v1,
+#                             (선택) VITE_KAKAO_JS_KEY, VITE_TOSS_CLIENT_KEY, VITE_BILLING_ENABLED
 
 # 2. 개발용 데이터베이스 만들기 (DB 계정은 backend/.envs/.env.dev의 DB_USER와 같게)
 createdb expiry_note_dev
@@ -177,17 +180,16 @@ scripts/test.sh               # 백엔드 테스트 + 커버리지 (pytest)
 
 ## 배포
 
-운영 서버 한 대에 Docker Compose로 PostgreSQL, Redis, Django, 스케줄러, Caddy를 함께 올립니다. 서버 준비부터 실행, 업데이트까지의 절차는 [`docs/deployment.md`](docs/deployment.md)를 참고하세요.
+운영 서버 한 대에 Docker Compose로 PostgreSQL, Redis, Django, 스케줄러, Caddy를 함께 올립니다. 서버에는 `backend/.envs/.env.prod`와 `Caddyfile`(`Caddyfile.example` 복사)을 직접 만들고 `docker compose -f docker-compose.prod.yml up -d --build`로 띄웁니다. 프론트는 `Deploy frontend` 워크플로가 빌드해 서버로 올립니다.
 
 ## 프로젝트 구조
 
 ```
 Expiry_Note/
-├── backend/                 # Django + DRF API 서버       → backend/README.md
-├── frontend/                # React + Vite SPA            → frontend/README.md
+├── backend/                 # Django + DRF API 서버
+├── frontend/                # React + Vite SPA
 ├── docs/
-│   ├── deployment.md        # 운영 서버 배포 절차
-│   └── progress.md          # 작업 일지: 결정 이유, 함정, 남은 작업
+│   └── progress.md          # 진행 상황과 남은 작업
 ├── scripts/                 # dev.sh, check-all.sh 등 개발용 스크립트
 ├── docker-compose.prod.yml  # 운영 배포용 Compose
 └── Caddyfile.example        # 운영용 Caddy 설정 템플릿

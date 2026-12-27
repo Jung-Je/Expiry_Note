@@ -1,12 +1,12 @@
 # 운영 배포용 Compose 파일. 서버(예: AWS EC2 프리티어 VM)에서만 쓴다 — 로컬 개발은
-# 여전히 scripts/dev.sh + 로컬 설치 Postgres를 그대로 쓴다 (docs/progress.md 참고,
-# 이 프로젝트는 로컬 dev에서는 일부러 docker-compose를 걷어낸 이력이 있음).
+# 여전히 scripts/dev.sh + 로컬 설치 Postgres를 그대로 쓴다(로컬 dev에서는 일부러
+# docker-compose를 걷어낸 이력이 있음).
 #
-# 실행 전 준비물 (서버에서 직접 만들 것, 전부 git에 없음 — docs/deployment.md 참고):
+# 실행 전 준비물 (서버에서 직접 만들 것, 전부 git에 없음):
 #   - .env (이 파일과 같은 위치, docker compose가 자동으로 읽음) →
 #     DB_NAME/DB_USER/DB_PASSWORD 세 줄. db 컨테이너와 backend/scheduler가
 #     같은 값을 공유해서 쓴다.
-#   - backend/.envs/.env.prod  → backend/README.md의 .env.dev 예시를 참고해
+#   - backend/.envs/.env.prod  → backend/config/settings/base.py가 읽는 키를 참고해
 #     운영 값으로 채운 파일. DB_*/REDIS_URL은 아래 environment에서 이미
 #     넘기므로 .env.prod에는 안 넣어도 됨(넣어도 아래 값이 우선함).
 #   - Caddyfile (이 파일과 같은 위치) → Caddyfile.example을 복사해서 실제
