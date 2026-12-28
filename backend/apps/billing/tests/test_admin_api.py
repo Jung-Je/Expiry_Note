@@ -260,7 +260,7 @@ class TestAdminGrantPlanAPI:
     def test_granted_plan_raises_the_item_limit(self, staff_client, asker):
         staff_client.patch(self._url(asker), {"plan": "pro"}, format="json")
 
-        assert get_item_limit(asker) is None
+        assert get_item_limit(asker) == 1000
 
     @pytest.mark.django_db
     def test_user_list_shows_the_granted_plan(self, staff_client, asker):
