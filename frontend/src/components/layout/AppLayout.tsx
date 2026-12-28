@@ -123,8 +123,7 @@ const PLAN_LABELS: Record<Subscription['plan'], string> = {
 
 function planUsageLabel(subscription: Subscription | undefined): string {
   if (!subscription) return '무료 플랜 사용 중'
-  if (subscription.item_limit == null) return `${PLAN_LABELS[subscription.plan]} · 무제한 사용`
-  return `${PLAN_LABELS[subscription.plan]} · ${subscription.item_count}/${subscription.item_limit}개 사용`
+  return `${PLAN_LABELS[subscription.plan]} · ${subscription.item_count.toLocaleString()}/${subscription.item_limit.toLocaleString()}개 사용`
 }
 
 export function AppLayout() {
