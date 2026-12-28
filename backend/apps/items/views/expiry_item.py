@@ -50,7 +50,7 @@ class ExpiryItemListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         limit, message = describe_item_limit(self.request.user)
-        if limit is not None and ExpiryItem.objects.filter(user=self.request.user).count() >= limit:
+        if ExpiryItem.objects.filter(user=self.request.user).count() >= limit:
             raise ValidationError(message)
         serializer.save(user=self.request.user)
         invalidate_item_stats_cache(self.request.user.id)
