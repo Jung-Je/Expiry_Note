@@ -36,7 +36,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
         return ExpiryItem.objects.filter(user=obj.user).count()
 
-    def get_item_limit(self, obj: Subscription) -> int | None:
+    def get_item_limit(self, obj: Subscription) -> int:
         return PLAN_ITEM_LIMIT[obj.plan]
 
     def get_upgrade_charge_amounts(self, obj: Subscription) -> dict[str, int]:
