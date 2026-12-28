@@ -566,8 +566,9 @@ class TestDescribeItemLimit:
 
         assert limit == PRO_ITEM_HARD_LIMIT
         assert "업그레이드" not in message
-        # 화면에 보이는 상한은 그대로 무제한이다.
-        assert get_item_limit(user) is None
+        assert "1,000개" in message
+        # 화면에 보이는 상한과 실제로 막는 상한이 같아야 한다.
+        assert get_item_limit(user) == limit
 
 
 def _paid_subscription(user, *, plan=Subscription.Plan.PRO):
