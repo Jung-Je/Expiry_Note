@@ -18,7 +18,7 @@ import { PLAN_LABELS, planNote } from './labels'
 const PLAN_OPTIONS: { value: AdminPlan; description: string }[] = [
   { value: 'free', description: '항목 5개' },
   { value: 'basic', description: '항목 15개' },
-  { value: 'pro', description: '항목 무제한' },
+  { value: 'pro', description: '항목 1,000개' },
 ]
 
 const PLAN_BADGE_STYLES: Record<AdminPlan, string> = {
