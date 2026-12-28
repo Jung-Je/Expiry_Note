@@ -45,14 +45,14 @@ class TestSubscriptionAPI:
         assert response.data["item_limit"] == 5
 
     @pytest.mark.django_db
-    def test_pro_plan_reports_no_item_limit(self, client, user):
+    def test_pro_plan_reports_its_item_limit(self, client, user):
         subscription = get_or_create_subscription(user)
         subscription.plan = Subscription.Plan.PRO
         subscription.save()
 
         response = client.get("/api/v1/billing/subscription/")
 
-        assert response.data["item_limit"] is None
+        assert response.data["item_limit"] == 1000
 
     @pytest.mark.django_db
     def test_basic_plan_reports_its_item_limit(self, client, user):
