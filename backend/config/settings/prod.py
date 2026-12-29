@@ -17,6 +17,8 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS
 SECURE_HSTS_PRELOAD = env.bool("DJANGO_SECURE_HSTS_PRELOAD", default=False)
 SESSION_COOKIE_SECURE = env.bool("DJANGO_SESSION_COOKIE_SECURE", default=True)
 CSRF_COOKIE_SECURE = env.bool("DJANGO_CSRF_COOKIE_SECURE", default=True)
+# base.py 기본값은 DJANGO_DEBUG를 따라가서, .env.prod에 그 값이 빠지면 꺼진다.
+JWT_REFRESH_COOKIE_SECURE = env.bool("JWT_REFRESH_COOKIE_SECURE", default=True)
 
 # rate limit 카운트를 워커끼리 공유하려고 default 캐시를 Redis로 바꾼다.
 # 통째로 바꾸면 base.py의 "item_stats"가 사라져서 병합한다.
