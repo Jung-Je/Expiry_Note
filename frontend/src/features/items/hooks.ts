@@ -37,6 +37,8 @@ export function useCreateItemMutation() {
     mutationFn: (payload: ExpiryItemPayload) => itemsApi.createItem(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['items'] })
+      // 사이드바의 항목 사용량(item_count)은 구독 응답에 들어 있다.
+      queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] })
     },
   })
 }
@@ -58,6 +60,8 @@ export function useDeleteItemMutation() {
     mutationFn: (id: string | number) => itemsApi.deleteItem(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['items'] })
+      // 사이드바의 항목 사용량(item_count)은 구독 응답에 들어 있다.
+      queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] })
     },
   })
 }
