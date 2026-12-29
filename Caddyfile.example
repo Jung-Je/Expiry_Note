@@ -33,7 +33,7 @@ api.example.com {
 # 카드 등록(토스)·폰트까지 한 바퀴 돌려 보고 위반이 없으면 헤더 이름을
 # Content-Security-Policy로 바꿔 실제로 막는다. api.example.com은 실제 API 도메인으로 바꾼다.
 # script-src의 sha256 값은 frontend/index.html의 인라인 테마 스크립트 해시다. 그 스크립트를
-# 고치면 바뀌며, frontend/src/csp.test.ts가 이 파일과 맞는지 확인한다.
+# 고치면 바뀌며, frontend/tests/csp.test.ts가 이 파일과 맞는지 확인한다.
 example.com {
 	import security_headers
 	header {
