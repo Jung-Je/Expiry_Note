@@ -43,8 +43,8 @@
 
 1~5번은 서버를 다시 올릴 때 순서대로 합니다.
 
-1. **서버 `.env.prod` 확인**: `DJANGO_SECRET_KEY`와 `JWT_SIGNING_KEY`가 50자 이상의 무작위 값인지, `DJANGO_SECURE_SSL_REDIRECT`·`DJANGO_SESSION_COOKIE_SECURE`·`DJANGO_CSRF_COOKIE_SECURE`가 `False`로 꺼져 있지 않은지 확인합니다. 키가 약하면 서버가 뜨지 않습니다.
-2. **서버 `Caddyfile`에 보안 헤더 옮기기**: 서버의 `Caddyfile`은 git에 없어서 `Caddyfile.example`의 헤더 부분을 직접 옮깁니다(`api.example.com`은 실제 API 도메인으로).
+1. **서버 `.env.prod` 확인**: `DJANGO_SECRET_KEY`와 `JWT_SIGNING_KEY`가 50자 이상의 무작위 값인지, `DJANGO_SECURE_SSL_REDIRECT`·`DJANGO_SESSION_COOKIE_SECURE`·`DJANGO_CSRF_COOKIE_SECURE`·`JWT_REFRESH_COOKIE_SECURE`가 `False`로 꺼져 있지 않은지 확인합니다. 키가 약하면 서버가 뜨지 않습니다.
+2. **서버 `Caddyfile`에 보안 헤더 옮기기**: 서버의 `Caddyfile`은 git에 없어서 `Caddyfile.example`의 헤더 부분을 직접 옮깁니다(`api.example.com`은 실제 API 도메인으로). `Deploy backend`는 `Caddyfile`만 바뀌면 Caddy를 다시 띄우지 않으므로 서버에서 `docker compose -f docker-compose.prod.yml restart caddy`를 실행합니다.
 3. **재배포**: GitHub Actions에서 `Deploy backend` 워크플로를 먼저, `Deploy frontend`를 나중에 수동으로 실행합니다. 새 프론트가 예전 백엔드의 `item_limit: null`을 받으면 프로 사용자 화면에서 오류가 납니다.
 4. **배포 후 카카오 로그인 확인**: `state`를 추가했으니 실제 카카오 로그인이 한 번 되는지 봅니다.
 5. **CSP 켜기**: 3번 뒤 카카오 로그인·카드 등록·폰트를 써 보고 브라우저 콘솔에 CSP 위반이 없으면 `Content-Security-Policy-Report-Only`를 `Content-Security-Policy`로 바꿉니다. `frontend/index.html`의 인라인 테마 스크립트를 고치면 해시도 바꿔야 합니다(`frontend/tests/csp.test.ts`가 확인).
