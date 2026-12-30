@@ -32,6 +32,7 @@ api.example.com {
 # CSP는 처음엔 Report-Only로 둔다. 막지 않고 브라우저 콘솔에 위반만 찍으므로, 로그인(카카오)·
 # 카드 등록(토스)·폰트까지 한 바퀴 돌려 보고 위반이 없으면 헤더 이름을
 # Content-Security-Policy로 바꿔 실제로 막는다. api.example.com은 실제 API 도메인으로 바꾼다.
+# connect-src의 kauth.kakao.com은 휴대폰에서 카카오톡 앱으로 로그인할 때 SDK가 결과를 받아 오는 주소다.
 # script-src의 sha256 값은 frontend/index.html의 인라인 테마 스크립트 해시다. 그 스크립트를
 # 고치면 바뀌며, frontend/tests/csp.test.ts가 이 파일과 맞는지 확인한다.
 example.com {
@@ -39,7 +40,7 @@ example.com {
 	header {
 		# HSTS. 30일부터 시작한다(Django 쪽 기본값과 같음). 하위 도메인은 따로 정한다.
 		Strict-Transport-Security "max-age=2592000"
-		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-3z2pzgDADBba/+WGLJhfyyKVGr8hfhKVm79kZ7LEXiM=' https://t1.kakaocdn.net https://*.tosspayments.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://api.example.com https://*.tosspayments.com; frame-src https://*.tosspayments.com; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; base-uri 'self'; object-src 'none'"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-3z2pzgDADBba/+WGLJhfyyKVGr8hfhKVm79kZ7LEXiM=' https://t1.kakaocdn.net https://*.tosspayments.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://api.example.com https://kauth.kakao.com https://*.tosspayments.com; frame-src https://*.tosspayments.com; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; base-uri 'self'; object-src 'none'"
 	}
 	root * /srv/frontend
 	file_server
