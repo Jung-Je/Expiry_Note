@@ -13,7 +13,7 @@ import {
 import { UserActionCell, UserPlanCell, UserStatusBadge } from '../../features/admin/UserCells'
 import type { SignupSource } from '../../features/auth/api'
 
-const SIGNUP_SOURCE_VALUES: SignupSource[] = ['email', 'kakao', 'google']
+const SIGNUP_SOURCE_VALUES: SignupSource[] = ['email', 'kakao']
 const ACTIVE_VALUES = ['true', 'false'] as const
 
 const selectClass =

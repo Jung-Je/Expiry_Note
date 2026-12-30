@@ -14,7 +14,6 @@ export const PLAN_VALUES: AdminPlan[] = ['free', 'basic', 'pro']
 export const SIGNUP_SOURCE_LABELS: Record<SignupSource, string> = {
   email: '이메일',
   kakao: '카카오',
-  google: '구글',
 }
 
 export const INQUIRY_CATEGORY_LABELS: Record<InquiryCategory, string> = {

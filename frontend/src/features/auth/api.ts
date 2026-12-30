@@ -1,6 +1,6 @@
 import { api } from '../../lib/api'
 
-export type SignupSource = 'email' | 'kakao' | 'google'
+export type SignupSource = 'email' | 'kakao'
 
 export interface User {
   id: number
