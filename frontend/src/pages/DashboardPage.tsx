@@ -215,7 +215,8 @@ export function DashboardPage() {
                 이번 달 확인할 항목
               </div>
               <p className="mt-2 text-sm text-amber-700">
-                {mostUrgentItem.title} 만료가 {mostUrgentItem.days_until_expiry}일 남았어요.
+                {mostUrgentItem.title} 일정이{' '}
+                {mostUrgentItem.days_until_expiry === 0 ? '오늘이에요.' : `${mostUrgentItem.days_until_expiry}일 남았어요.`}
               </p>
               <Link
                 to={`/items/${mostUrgentItem.id}`}
