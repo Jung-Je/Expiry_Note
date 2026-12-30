@@ -166,7 +166,11 @@ class ChangePasswordView(APIView):
             return Response(
                 {"detail": "현재 비밀번호가 올바르지 않습니다."}, status=status.HTTP_400_BAD_REQUEST
             )
-        return Response({"detail": "비밀번호가 변경되었습니다."})
+        response = Response({"detail": "비밀번호가 변경되었습니다."})
+        # 모든 refresh token을 끊었으므로 지금 기기에는 새로 준다. 안 주면 새로고침할 때
+        # 이 기기도 로그아웃된다.
+        set_refresh_cookie(response, str(RefreshToken.for_user(request.user)))
+        return response
 
 
 class LogoutView(APIView):

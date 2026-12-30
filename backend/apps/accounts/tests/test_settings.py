@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -114,6 +115,26 @@ class TestChangePasswordAPI:
         assert response.status_code == 200
         user.refresh_from_db()
         assert user.check_password("new-strong-pass-1")
+
+    @pytest.mark.django_db
+    def test_keeps_this_device_signed_in_and_signs_out_others(self, client, user):
+        other_device = RefreshToken.for_user(user)
+        client.cookies[settings.JWT_REFRESH_COOKIE_NAME] = str(RefreshToken.for_user(user))
+
+        client.post(
+            "/api/v1/auth/password/change/",
+            {"current_password": "old-strong-pass-1", "new_password": "new-strong-pass-1"},
+        )
+
+        this_device = APIClient()
+        this_device.cookies[settings.JWT_REFRESH_COOKIE_NAME] = client.cookies[
+            settings.JWT_REFRESH_COOKIE_NAME
+        ].value
+        assert this_device.post("/api/v1/auth/token/refresh/").status_code == 200
+
+        other = APIClient()
+        other.cookies[settings.JWT_REFRESH_COOKIE_NAME] = str(other_device)
+        assert other.post("/api/v1/auth/token/refresh/").status_code == 401
 
     @pytest.mark.django_db
     def test_rejects_wrong_current_password(self, client, user):
