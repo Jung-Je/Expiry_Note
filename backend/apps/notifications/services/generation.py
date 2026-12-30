@@ -25,6 +25,10 @@ def _notification_type_for(category: str) -> str:
 
 
 def _message_for(item: ExpiryItem, *, days_until: int) -> str:
+    if item.category in PAYMENT_CATEGORIES:
+        if days_until == 0:
+            return f"{item.title} 결제일이 오늘입니다."
+        return f"{item.title} 결제일이 {days_until}일 남았습니다."
     if days_until == 0:
         return f"{item.title}이(가) 오늘 만료됩니다."
     return f"{item.title} 만료가 {days_until}일 남았습니다."

@@ -29,6 +29,24 @@ def _make_item(user, *, title="test", days_from_today, notify_days_before=7, **k
 
 class TestGenerateDueNotifications:
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        ("days", "message"),
+        [(0, "구독 결제일이 오늘입니다."), (3, "구독 결제일이 3일 남았습니다.")],
+    )
+    def test_payment_items_talk_about_payment_not_expiry(self, user, days, message):
+        _make_item(
+            user,
+            title="구독",
+            days_from_today=days,
+            category=ExpiryItem.Category.SUBSCRIPTION,
+        )
+
+        created = generate_due_notifications(today=TODAY)
+
+        assert created[0].type == Notification.Type.PAYMENT
+        assert created[0].message == message
+
+    @pytest.mark.django_db
     def test_creates_notification_when_days_until_matches_notify_days_before(self, user):
         item = _make_item(user, days_from_today=7, notify_days_before=7)
 
