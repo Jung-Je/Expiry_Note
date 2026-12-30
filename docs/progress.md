@@ -1,6 +1,6 @@
 # 진행 상황
 
-마지막 업데이트: 2026-12-29
+마지막 업데이트: 2026-12-31
 
 ## 현재 상태
 
@@ -32,6 +32,7 @@
 - 문의·답변 5000자, 항목 메모 2000자, 프로 항목 1000개 상한
 - 탈퇴 전에 비밀번호 다시 확인(카카오로만 가입한 계정은 제외)
 - `Caddyfile.example`에 보안 헤더와 CSP(Report-Only)
+- 운영 빌드에 CSP를 실제로 막는 모드로 붙여 로컬에서 점검(2026-12-31): 폰트·카카오 SDK·토스 카드 등록 창·폼·통계 위반 0건. 휴대폰 카카오톡 앱 로그인에 필요한 `kauth.kakao.com`을 `connect-src`에 추가하고, zod의 `eval` 확인을 꺼서 콘솔에 가짜 위반이 찍히지 않게 함
 
 ### 프로 항목 상한 표시(2026-12)
 
@@ -46,7 +47,7 @@
 1. **서버 `.env.prod` 확인**: `DJANGO_SECRET_KEY`와 `JWT_SIGNING_KEY`가 50자 이상의 무작위 값인지, `DJANGO_SECURE_SSL_REDIRECT`·`DJANGO_SESSION_COOKIE_SECURE`·`DJANGO_CSRF_COOKIE_SECURE`·`JWT_REFRESH_COOKIE_SECURE`가 `False`로 꺼져 있지 않은지 확인합니다. 키가 약하면 서버가 뜨지 않습니다.
 2. **서버 `Caddyfile`에 보안 헤더 옮기기**: 서버의 `Caddyfile`은 git에 없어서 `Caddyfile.example`의 헤더 부분을 직접 옮깁니다(`api.example.com`은 실제 API 도메인으로). `Deploy backend`는 `Caddyfile`만 바뀌면 Caddy를 다시 띄우지 않으므로 서버에서 `docker compose -f docker-compose.prod.yml restart caddy`를 실행합니다.
 3. **재배포**: GitHub Actions에서 `Deploy backend` 워크플로를 먼저, `Deploy frontend`를 나중에 수동으로 실행합니다. 새 프론트가 예전 백엔드의 `item_limit: null`을 받으면 프로 사용자 화면에서 오류가 납니다.
-4. **배포 후 카카오 로그인 확인**: `state`를 추가했으니 실제 카카오 로그인이 한 번 되는지 봅니다.
+4. **배포 후 카카오 로그인 확인**: `state`를 추가했으니 실제 카카오 로그인이 PC와 휴대폰(카카오톡 앱으로 로그인)에서 되는지 봅니다. 휴대폰은 로컬에서 확인하지 못했습니다.
 5. **CSP 켜기**: 3번 뒤 카카오 로그인·카드 등록·폰트를 써 보고 브라우저 콘솔에 CSP 위반이 없으면 `Content-Security-Policy-Report-Only`를 `Content-Security-Policy`로 바꿉니다. `frontend/index.html`의 인라인 테마 스크립트를 고치면 해시도 바꿔야 합니다(`frontend/tests/csp.test.ts`가 확인).
 6. **유료 결제 오픈**: 사업자 등록 후
    1. 서버 `backend/.envs/.env.prod`의 `TOSS_CLIENT_KEY`/`TOSS_SECRET_KEY`를 운영 키로 바꾸고 백엔드를 다시 띄웁니다.
