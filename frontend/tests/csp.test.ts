@@ -18,3 +18,12 @@ describe('CSP inline script hash', () => {
     expect(caddyfile).toContain(`'sha256-${hash}'`)
   })
 })
+
+describe('CSP connect-src', () => {
+  // PC에서는 쓰지 않아 빠져도 티가 안 나고, 휴대폰의 카카오톡 앱 로그인만 조용히 멈춘다.
+  it('allows the Kakao SDK to poll the login result on phones', () => {
+    const caddyfile = readFileSync(resolve(root, '..', 'Caddyfile.example'), 'utf8')
+    const connectSrc = /connect-src ([^;]+);/.exec(caddyfile)?.[1].split(' ')
+    expect(connectSrc).toContain('https://kauth.kakao.com')
+  })
+})
