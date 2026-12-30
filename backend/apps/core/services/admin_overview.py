@@ -76,7 +76,6 @@ def get_admin_overview(*, today: date | None = None) -> dict:
             "by_signup_source": {
                 "email": users_by_source.get(User.SignupSource.EMAIL, 0),
                 "kakao": users_by_source.get(User.SignupSource.KAKAO, 0),
-                "google": users_by_source.get(User.SignupSource.GOOGLE, 0),
             },
             "monthly_signups": _monthly_signups(today=today),
         },

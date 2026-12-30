@@ -51,7 +51,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     class SignupSource(models.TextChoices):
         EMAIL = "email", "이메일"
         KAKAO = "kakao", "카카오"
-        GOOGLE = "google", "구글"
 
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=50)
